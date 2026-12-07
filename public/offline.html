@@ -209,7 +209,7 @@ input[type=range]{accent-color:#0e0f12}#explode{width:120px}#secPos{width:100px}
 <div class="main">
   <aside class="glass"><h2>CÂY LẮP RÁP</h2><input id="q" type="search" placeholder="Tìm chi tiết, mã, vật liệu…" aria-label="Tìm chi tiết"><div class="tree" id="tree"></div></aside>
   <div class="vp" id="vp">
-    <div class="hint">Trái: xoay · Phải: dịch · Lăn: zoom · Click: chọn · <b id="ver">v1.6.1 (07/12 16:40)</b></div>
+    <div class="hint">Trái: xoay · Phải: dịch · Lăn: zoom · Click: chọn · <b id="ver">v1.7 (07/12 16:45)</b></div>
     <div id="mlabel"></div>
     <div id="pins"></div>
     <div id="notePop" class="glass" hidden><textarea id="noteTxt" rows="3" placeholder="Nhập ghi chú… (vd: kiểm tra lại dung sai lỗ Ø25)" aria-label="Nội dung ghi chú"></textarea><div class="acts"><button class="btn" id="noteCancel">Huỷ</button><button class="btn pri" id="noteSave">Lưu ghi chú</button></div></div>
@@ -977,7 +977,7 @@ async function unzipAll(zips){const out=[];
       const nm=e.name.split('/').pop(),b=await e.async('arraybuffer');out.push(new File([b],nm,{type:/\.pdf$/i.test(nm)?'application/pdf':/\.json$/i.test(nm)?'application/json':'application/octet-stream'}))}}
     catch(err){toast('Không đọc được '+z.name)}}
   return out}
-async function handleFiles(list,opts={}){let all=[...list];const orig=[...list];const zips=all.filter(f=>/\.zip$/i.test(f.name));
+async function handleFiles(list,opts={}){if(!opts.fromLib&&!needLogin())return;let all=[...list];const orig=[...list];const zips=all.filter(f=>/\.zip$/i.test(f.name));
   if(zips.length){all=all.filter(f=>!/\.zip$/i.test(f.name)).concat(await unzipAll(zips));
     if(!all.some(f=>/\.(obj|glb|gltf|stl|json)$/i.test(f.name))&&all.some(f=>/\.(ipt|iam|idw)$/i.test(f.name))){
       $('#welcome').hidden=false;$('#wt').textContent='Đây là gói Pack and Go gốc';
@@ -996,12 +996,14 @@ $('#sample').onclick=()=>{snapCache.clear();seen.clear();stopSim();setTimeout(lo
 const CFG=window.MKV_CLOUD||{};let sb=null,sbUser=null;
 function cloudReady(){return !!(CFG.url&&CFG.anonKey&&window.supabase)}
 if(cloudReady()){try{sb=window.supabase.createClient(CFG.url,CFG.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
-  sb.auth.getSession().then(({data})=>setUser(data&&data.session&&data.session.user));
+  sb.auth.getSession().then(({data})=>{const u=data&&data.session&&data.session.user;setUser(u);if(!u){renderAuth('in');$('#authModal').hidden=false}});
   sb.auth.onAuthStateChange((_e,session)=>setUser(session&&session.user))}catch(e){sb=null}}
 function setUser(u){sbUser=u||null;$('#authTxt').textContent=sbUser?(sbUser.email||'Tài khoản').split('@')[0]:'Đăng nhập';
   $('#authBtn').classList.toggle('on',!!sbUser);$('#libBtn').hidden=!sbUser}
 const autoSaveOn=()=>{try{return localStorage.getItem('mkv:autosave')!=='0'}catch(e){return true}};
 $('#autoSave').checked=autoSaveOn();$('#autoSave').onchange=e=>{try{localStorage.setItem('mkv:autosave',e.target.checked?'1':'0')}catch(x){}};
+function needLogin(){if(!sb||sbUser)return true;toast('Vui lòng đăng nhập để tải mô hình lên');renderAuth('in');$('#authModal').hidden=false;return false}
+['#file','#file2'].forEach(id=>$(id).addEventListener('click',e=>{if(!needLogin())e.preventDefault()}));
 $('#authBtn').onclick=()=>{renderAuth(sbUser?'me':'in');$('#authModal').hidden=false};
 $('#authClose').onclick=()=>$('#authModal').hidden=true;
 function renderAuth(mode){const B=$('#authBody'),T=$('#authTitle');
