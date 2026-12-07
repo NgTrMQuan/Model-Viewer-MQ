@@ -75,8 +75,9 @@ namespace MKKit
             var enc = new UTF8Encoding(false);
             File.WriteAllText(baseName + ".obj", obj.ToString(), enc);
             File.WriteAllText(baseName + ".json", BuildJson(doc, parts), enc);
+            string drawMsg = ExportDrawing(app, doc, baseName);
 
-            if (Dialog.YesNo($"Đã xuất {parts.Count} chi tiết, {_bodies} khối" + (_failed > 0 ? $" ({_failed} khối lỗi)" : "") + $":\n{baseName}.obj\n{baseName}.json\n\nMở thư mục chứa file?"))
+            if (Dialog.YesNo($"Đã xuất {parts.Count} chi tiết, {_bodies} khối" + (_failed > 0 ? $" ({_failed} khối lỗi)" : "") + $":\n{baseName}.obj\n{baseName}.json\n{drawMsg}\n\nMở thư mục chứa file?"))
                 System.Diagnostics.Process.Start("explorer.exe", "/select,\"" + baseName + ".obj\"");
         }
 
@@ -109,6 +110,42 @@ namespace MKKit
             var a = (Array)o; var r = new int[a.Length]; int k = 0;
             foreach (var v in a) r[k++] = Convert.ToInt32(v);
             return r;
+        }
+
+        // Neu co ban ve cung ten (.idw / .dwg Inventor) canh file mo hinh: xuat PDF de xem tren web
+        const string PdfAddinId = "{0AC6FD96-2F4D-42CE-8BE0-8AEA580399E4}";
+        static string ExportDrawing(Inventor.Application app, Document model, string baseName)
+        {
+            string src = new[] { ".idw", ".dwg" }.Select(e => baseName + e).FirstOrDefault(File.Exists);
+            if (src == null) return "(Không có bản vẽ .idw/.dwg cùng tên — web sẽ tự sinh bản vẽ.)";
+            Document drw = null; bool opened = false;
+            try
+            {
+                foreach (Document d in app.Documents)
+                    if (string.Equals(d.FullFileName, src, StringComparison.OrdinalIgnoreCase)) { drw = d; break; }
+                if (drw == null) { drw = app.Documents.Open(src, false); opened = true; }
+                if (drw.DocumentType != DocumentTypeEnum.kDrawingDocumentObject) return "(" + Path.GetFileName(src) + " không phải bản vẽ Inventor.)";
+                var addin = (TranslatorAddIn)app.ApplicationAddIns.get_ItemById(PdfAddinId);
+                if (!addin.Activated) addin.Activate();
+                var ctx = app.TransientObjects.CreateTranslationContext();
+                ctx.Type = IOMechanismEnum.kFileBrowseIOMechanism;
+                var opts = app.TransientObjects.CreateNameValueMap();
+                if (addin.get_HasSaveCopyAsOptions(drw, ctx, opts))
+                {
+                    try { opts.set_Value("All_Color_AS_Black", 1); } catch { }
+                    try { opts.set_Value("Sheet_Range", PrintRangeEnum.kPrintAllSheets); } catch { }
+                }
+                var data = app.TransientObjects.CreateDataMedium();
+                data.FileName = baseName + "_banve.pdf";
+                addin.SaveCopyAs(drw, ctx, opts, data);
+                return "Bản vẽ: " + data.FileName;
+            }
+            catch (Exception ex)
+            {
+                StandardAddInServer.Log("ExportDrawing: " + ex);
+                return "(Xuất PDF bản vẽ lỗi: " + ex.Message + ")";
+            }
+            finally { if (opened && drw != null) try { drw.Close(true); } catch { } }
         }
 
         static int _bodies, _failed;
@@ -193,7 +230,7 @@ namespace MKKit
         static string BuildJson(Document root, Dictionary<string, Document> parts)
         {
             var sb = new StringBuilder();
-            sb.Append("{\"assembly\":{\"code\":").Append(J(PartNo(root)))
+            sb.Append("{\"assembly\":{\"code\":").Append(J(PartNo(root))).Append(",\"file\":").Append(J(Key(root)))
               .Append(",\"name\":").Append(J(Prop(root, "Design Tracking Properties", "Description")))
               .Append(",\"designer\":").Append(J(Prop(root, "Design Tracking Properties", "Designer")))
               .Append(",\"date\":").Append(J(DateTime.Now.ToString("yyyy-MM-dd"))).Append("},\"parts\":[");
