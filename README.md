@@ -1,4 +1,7 @@
-# MK Model Viewer v0.3 – xem file Inventor gốc trên web
+# MK Model Viewer
+
+**Dùng ngay trên web:** https://ngtrmquan.github.io/Model-Viewer-MQ/ — kéo file .obj + .json xuất từ add-in MK Kit vào trang.
+
 
 ## 1. Tạo tài khoản APS (một lần)
 1. Vào https://aps.autodesk.com → Sign in bằng tài khoản Autodesk.

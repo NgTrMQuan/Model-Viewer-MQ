@@ -6,6 +6,9 @@ Web viewer (giống Autodesk Viewer) chuyên xem mô hình từ Autodesk Invento
 2. Click vào từng chi tiết → hiện thông tin: mã, tên, vật liệu, khối lượng, người thiết kế/kiểm tra, revision, dung sai & lắp ghép, nhám bề mặt, bản vẽ 2D.
 3. Xuất bản vẽ ra PDF (từng chi tiết hoặc cả bộ).
 
+## GitHub Pages
+- `docs/index.html` = bản sao của `public/offline.html` (link APS thay bằng link repo). Sửa offline.html thì chép sang docs/.
+
 ## Hiện trạng (v0.5)
 - `inventor/MKKit/`: add-in C# (SDK-style, net8.0-windows cho Inventor 2025+, net48 cho bản cũ). Tab ribbon "MK Kit" > panel Viewer > nút "Xuất cho Viewer" (ViewerExporter.cs = port của rule iLogic). `CAI_DAT.bat` tự dò phiên bản, build, chép vào %APPDATA%\Autodesk\Inventor <năm>\Addins.
 - Chưa build thử trên máy có Inventor.
