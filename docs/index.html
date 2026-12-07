@@ -185,7 +185,7 @@ input[type=range]{accent-color:#0e0f12}#explode{width:120px}#secPos{width:100px}
   <button class="btn icon" id="theme" title="Đổi nền sáng / tối" aria-label="Đổi nền sáng tối"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
   <button class="btn icon" id="voice" title="Thuyết minh bằng giọng nói khi chọn chi tiết" aria-label="Thuyết minh"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" opacity=".5" id="voiceWaves"/></svg></button>
   <button class="btn" id="bomBtn" title="Bảng kê vật tư đầy đủ"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM9 8h6M9 12h6M9 16h4"/></svg>BOM</button>
-  <select class="btn" id="unit" title="Đơn vị trong file mô hình"><option value="auto">Đơn vị: tự động</option><option value="mm">mm</option><option value="m">m</option><option value="in">inch</option></select>
+  <select class="btn" id="unit" title="Đơn vị hiển thị số đo"><option value="mm">Đơn vị: mm</option><option value="cm">Đơn vị: cm</option><option value="m">Đơn vị: m</option><option value="in">Đơn vị: inch</option></select>
   <input id="meta" type="file" accept=".json" hidden><button id="saveMeta" hidden></button>
   <button class="btn" id="shot" title="Chụp ảnh khung nhìn (PNG)"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Chụp ảnh</button>
   <button class="btn" id="pdfAll" title="Xuất bản vẽ từng chi tiết (PDF)"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>Bản vẽ cả bộ</button>
@@ -194,7 +194,7 @@ input[type=range]{accent-color:#0e0f12}#explode{width:120px}#secPos{width:100px}
 <div class="main">
   <aside class="glass"><h2>CÂY LẮP RÁP</h2><input id="q" type="search" placeholder="Tìm chi tiết, mã, vật liệu…" aria-label="Tìm chi tiết"><div class="tree" id="tree"></div></aside>
   <div class="vp" id="vp">
-    <div class="hint">Trái: xoay · Phải: dịch · Lăn: zoom · Click: chọn · <b id="ver">v1.5.1 (07/12 18:10)</b></div>
+    <div class="hint">Trái: xoay · Phải: dịch · Lăn: zoom · Click: chọn · <b id="ver">v1.5.2 (07/12 18:30)</b></div>
     <div id="mlabel"></div>
     <div id="pins"></div>
     <div id="notePop" class="glass" hidden><textarea id="noteTxt" rows="3" placeholder="Nhập ghi chú… (vd: kiểm tra lại dung sai lỗ Ø25)" aria-label="Nội dung ghi chú"></textarea><div class="acts"><button class="btn" id="noteCancel">Huỷ</button><button class="btn pri" id="noteSave">Lưu ghi chú</button></div></div>
@@ -396,9 +396,9 @@ function info(p){
 const kg=v=>{const m=String(v||'').replace(',','.').match(/[\d.]+/);return m?parseFloat(m[0])*(/\bg\b/.test(v)&&!/kg/.test(v)?.001:1):0};
 function asmStats(){
   const mass=PARTS.reduce((a,p)=>a+kg(p.mass)*(+p.qty||1),0),mats=[...new Set(PARTS.map(p=>p.material).filter(Boolean))];
-  const b=new THREE.Box3();meshes.forEach(m=>b.expandByObject(m));const z=b.isEmpty()?[0,0,0]:b.getSize(new THREE.Vector3()).toArray().map(v=>Math.round(v));
+  const b=new THREE.Box3();meshes.forEach(m=>b.expandByObject(m));const z=b.isEmpty()?[0,0,0]:b.getSize(new THREE.Vector3()).toArray();
   return `<div class="stat"><div><b>${mass?mass.toFixed(3):'—'}</b><span>Tổng KL (kg)</span></div><div><b>${PARTS.length}</b><span>Loại chi tiết</span></div><div><b>${mats.length}</b><span>Vật liệu</span></div></div>
-   <dl><dt>Vật liệu</dt><dd>${esc(mats.join(', ')||'—')}</dd><dt>Kích thước bao</dt><dd>${z.join(' × ')} mm</dd></dl>`}
+   <dl><dt>Vật liệu</dt><dd>${esc(mats.join(', ')||'—')}</dd><dt>Kích thước bao</dt><dd>${z.map(fmt).join(' × ')} ${du().s}</dd></dl>`}
 // Bản vẽ gốc người dùng kéo vào (.pdf/.dwg/.dxf/.idw), khớp theo tên file
 const DRAW=[];
 function drawFor(...keys){const ks=keys.filter(Boolean).map(k=>String(k).split('/')[0].toLowerCase().replace(/[\s_]+/g,''));
@@ -436,7 +436,7 @@ function snap(p,dir,w=480,h=360){
   g.traverse(o=>{if(o.material)o.material.dispose()});if(key)snapCache.set(key,url);return url}
 function bbox(p){const b=new THREE.Box3();meshes.filter(m=>m.userData.part===p).forEach(m=>b.expandByObject(m));const s=b.getSize(new THREE.Vector3());return [s.x,s.y,s.z].map(v=>Math.round(v*10)/10)}
 function viewsHTML(p){const d=bbox(p);return `<div class="views">${VIEWS.slice(0,3).map(([n,v])=>`<figure><img alt="${n}" src="${snap(p,v,300,225)}"><figcaption>${n}</figcaption></figure>`).join('')}</div>
-  <p class="note">Kích thước bao (Bounding box): ${d.join(' × ')} mm</p>`}
+  <p class="note">Kích thước bao (Bounding box): ${d.map(fmt).join(' × ')} ${du().s}</p>`}
 
 // ---------- PDF (jsPDF; font mặc định chưa hỗ trợ dấu tiếng Việt → bỏ dấu tạm thời) ----------
 const nd=s=>String(s??'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').replace(/[Ø]/g,'D').replace(/[−–—]/g,'-').replace(/×/g,'x').replace(/°/g,' deg');
@@ -772,18 +772,27 @@ let snapRaf=0;
 ren.domElement.addEventListener('pointermove',e=>{if(!measuring){snapEl.style.display='none';return}if(snapRaf)return;
   snapRaf=requestAnimationFrame(()=>{snapRaf=0;snapCur=snapAt(e);if(!snapCur){snapEl.style.display='none';return}
     const q=snapCur.p.clone().project(cam);snapEl.style.display='flex';snapEl.style.left=((q.x+1)/2*vp.clientWidth)+'px';snapEl.style.top=((1-q.y)/2*vp.clientHeight)+'px';
-    snapEl.className='s-'+snapCur.type;snapEl.innerHTML=`<b>${SNAPICON[snapCur.type]}</b><span>${SNAPNAME[snapCur.type]}${snapCur.r?(snapCur.arc?' cung R':' Ø')+(snapCur.arc?snapCur.r:snapCur.r*2).toFixed(2).replace('.',','):''}</span>`})});
+    snapEl.className='s-'+snapCur.type;snapEl.innerHTML=`<b>${SNAPICON[snapCur.type]}</b><span>${SNAPNAME[snapCur.type]}${snapCur.r?(snapCur.arc?' cung R':' Ø')+fmt(snapCur.arc?snapCur.r:snapCur.r*2)+' '+du().s:''}</span>`})});
 ren.domElement.addEventListener('pointerleave',()=>{snapEl.style.display='none'});
-const fmt=v=>v.toFixed(2).replace('.',',');
+// ĐƠN VỊ HIỂN THỊ: mọi độ dài nội bộ là mm, chỉ đổi khi hiển thị
+const DU={mm:{k:1,s:'mm',d:2},cm:{k:.1,s:'cm',d:3},m:{k:.001,s:'m',d:4},in:{k:1/25.4,s:'in',d:3}};
+function du(){return DU[$('#unit').value]||DU.mm}
+const fmt=v=>(v*du().k).toFixed(du().d).replace('.',',');      // số (không kèm đơn vị)
+const len=v=>fmt(v)+' '+du().s;                                  // số kèm đơn vị
+try{const v=localStorage.getItem('mkv:dunit');if(v&&DU[v])$('#unit').value=v}catch(e){}
+$('#unit').onchange=()=>{try{localStorage.setItem('mkv:dunit',$('#unit').value)}catch(e){}
+  if(mPts.length===2){const P=mPts.slice(),I=mPts.info.slice();clearMeasure();P.forEach((p,i)=>measurePick(p,I[i]))}
+  else if(mPts.length===1){const P=mPts[0],I=mPts.info[0];clearMeasure();measurePick(P,I)}
+  applySection();if(meshes.length)info(sel);toast('Hiển thị số đo theo '+du().s)};
 function measurePick(pt,sp){const r=new THREE.Box3().setFromObject(root).getSize(new THREE.Vector3()).length()||100;
   if(mPts.length===2)clearMeasure();mPts.push(pt.clone());mPts.info=mPts.info||[];mPts.info.push(sp||{type:'face'});
   const dot=new THREE.Mesh(new THREE.SphereGeometry(r*.005,16,12),new THREE.MeshBasicMaterial({color:0xe63946,depthTest:false}));dot.renderOrder=9;dot.position.copy(pt);mGroup.add(dot);
-  if(sp&&sp.r&&mPts.length===1){mLabelPos=pt.clone();$('#mlabel').textContent=(sp.arc?'R ':'Ø ')+fmt(sp.arc?sp.r:sp.r*2)+' mm — bấm điểm thứ 2 để đo khoảng cách';$('#mlabel').style.display='block'}
+  if(sp&&sp.r&&mPts.length===1){mLabelPos=pt.clone();$('#mlabel').textContent=(sp.arc?'R ':'Ø ')+len(sp.arc?sp.r:sp.r*2)+' — bấm điểm thứ 2 để đo khoảng cách';$('#mlabel').style.display='block'}
   if(mPts.length===2){const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints(mPts),new THREE.LineBasicMaterial({color:0xe63946,depthTest:false}));l.renderOrder=9;mGroup.add(l);
     const d=mPts[0].distanceTo(mPts[1]),v=mPts[1].clone().sub(mPts[0]),I=mPts.info;
     mLabelPos=mPts[0].clone().add(mPts[1]).multiplyScalar(.5);
     const kind=I.map(x=>SNAPNAME[x.type]).join(' → '),dia=I.filter(x=>x.r).map(x=>(x.arc?'R':'Ø')+fmt(x.arc?x.r:x.r*2)).join(', ');
-    $('#mlabel').textContent=`${fmt(d)} mm · ΔX ${fmt(Math.abs(v.x))} · ΔY ${fmt(Math.abs(v.y))} · ΔZ ${fmt(Math.abs(v.z))}${dia?' · '+dia:''}  (${kind})`;$('#mlabel').style.display='block'}}
+    $('#mlabel').textContent=`${len(d)} · ΔX ${fmt(Math.abs(v.x))} · ΔY ${fmt(Math.abs(v.y))} · ΔZ ${fmt(Math.abs(v.z))}${dia?' · '+dia:''}  (${kind})`;$('#mlabel').style.display='block'}}
 let mLabelPos=null;
 function placeLabel(){if(!mLabelPos||$('#mlabel').style.display==='none')return;const p=mLabelPos.clone().project(cam);
   $('#mlabel').style.left=((p.x+1)/2*vp.clientWidth)+'px';$('#mlabel').style.top=((1-p.y)/2*vp.clientHeight)+'px'}
@@ -801,7 +810,7 @@ function applySection(){const ax=$('#secAx').value;
   const b=new THREE.Box3();meshes.forEach(m=>b.expandByObject(m));const t=+$('#secPos').value;
   const n={x:[1,0,0],y:[0,1,0],z:[0,0,1]}[ax];clip.normal.set(...n).negate();
   const v=b.min[ax]+(b.max[ax]-b.min[ax])*t;clip.constant=v;
-  $('#secVal').textContent=`${ax.toUpperCase()} = ${(v-b.min[ax]).toFixed(1).replace('.',',')} mm`}
+  $('#secVal').textContent=`${ax.toUpperCase()} = ${len(v-b.min[ax])}`}
 $('#secAx').onchange=applySection;$('#secPos').oninput=applySection;
 
 // ---------- CHỤP ẢNH ----------
@@ -887,7 +896,7 @@ const UNIT={mm:1,m:1000,in:25.4};
 function blank(key,i){return {id:key+'#'+i,code:key,name:key,material:'',mass:'',designer:'',checker:'',rev:'',qty:0,color:PAL[i%PAL.length],tol:[],surf:'',note:''}}
 function adopt(obj,fname,ext){snapCache.clear();seen.clear();stopSim();
   root.clear();meshes=[];PARTS=[];sel=null;exploded=false;
-  let u=$('#unit').value;if(u==='auto')u=(ext==='glb'||ext==='gltf')?'m':'mm';
+  const u=(ext==='glb'||ext==='gltf')?'m':'mm';   // đơn vị file: glTF = m, OBJ/STL (MK Kit) = mm
   const wrap=new THREE.Group();wrap.name='wrap';wrap.scale.setScalar(UNIT[u]);wrap.add(obj);root.add(wrap);applyUp();
   const map=new Map();
   obj.traverse(o=>{if(!o.isMesh)return;

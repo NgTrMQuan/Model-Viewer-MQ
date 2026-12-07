@@ -5,7 +5,7 @@
 | Mục | Giá trị |
 |---|---|
 | Chủ dự án | MinKuan (NgTrMQuan) |
-| Phiên bản hiện tại | **v1.5** (07/12/2026) |
+| Phiên bản hiện tại | **v1.5.2** (07/12/2026) |
 | Mã nguồn | https://github.com/NgTrMQuan/Model-Viewer-MQ (nhánh `main`) |
 | Trang dùng ngay | https://ngtrmquan.github.io/Model-Viewer-MQ/ |
 | Nền tảng | Trình duyệt (Three.js r128) + add-in Inventor (C# .NET 8) + máy chủ Node.js tuỳ chọn (APS) |
@@ -159,6 +159,7 @@ Tự build: cài **.NET 8 SDK** → `CAI_DAT.bat`. Build trên Linux/CI cần in
 - `SurfaceBody.CalculateFacets` gọi trực tiếp từ C#/.NET 8 với `out` bị **DISP_E_TYPEMISMATCH** → gọi qua IDispatch (`InvokeMember`) với mảng khởi tạo sẵn, truyền ByRef.
 - Lấy khối gốc trong file chi tiết (`PartComponentDefinition.SurfaceBodies`) rồi nhân `occ.Transformation`; chia lưới trên proxy dễ lỗi.
 - Đơn vị nội bộ Inventor là **cm** → nhân 10 ra mm.
+- Mọi độ dài nội bộ là **mm**; chỉ đổi đơn vị khi hiển thị qua `fmt()/len()` (ô `#unit` = đơn vị hiển thị). Đơn vị file: glTF = m, OBJ/STL = mm.
 - Viewer: **không tạo WebGLRenderer mới** cho mỗi lần chụp hình chiếu (vượt ~16 context → mất khung nhìn). Dùng một renderer chụp dùng chung + cache.
 - Màu vật liệu với `outputEncoding = sRGB` phải `convertSRGBToLinear()`, nếu không màu bị nhạt.
 - Vòng render (IIFE) chạy ngay khi khai báo → mọi biến dùng trong vòng lặp phải khai báo trước (cờ `cubeOn`).
@@ -178,6 +179,7 @@ Tự build: cài **.NET 8 SDK** → `CAI_DAT.bat`. Build trên Linux/CI cần in
 | v1.2 | Tính năng kiểu BIM cho cơ khí: bản vẽ vector A3, mô phỏng lắp ráp, BOM + CSV, thuyết minh, khám phá |
 | v1.3 | Mặt cắt tô màu + cao độ, ghi chú markup, nền tối |
 | v1.4 | Đo có bắt điểm (đỉnh, trung điểm, tâm Ø/R, cạnh) |
+| v1.5.1–v1.5.2 | Xoá ghi chú trên ghim/thẻ chi tiết/xoá tất cả; ô Đơn vị = đơn vị hiển thị (mm/cm/m/inch) cho mọi số đo, đơn vị file tự nhận |
 | v1.5 | Bấm chi tiết = chỉ hiện chi tiết, bấm lại = hiện toàn bộ; Esc huỷ từng bước; lắp ráp logic (tháo rời ngược + kiểm tra va chạm + liên kết với nền) |
 
 ---
