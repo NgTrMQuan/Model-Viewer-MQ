@@ -1,6 +1,5 @@
 using System;
 using System.Runtime.InteropServices;
-using System.Windows.Forms;
 using Inventor;
 
 namespace MKKit
@@ -16,7 +15,7 @@ namespace MKKit
 
         public static void Log(string msg)
         {
-            try { System.IO.File.AppendAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "MKKit.log"), DateTime.Now.ToString("s") + "  " + msg + Environment.NewLine); } catch { }
+            try { System.IO.File.AppendAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "MKKit.log"), DateTime.Now.ToString("s") + "  " + msg + System.Environment.NewLine); } catch { }
         }
 
         public void Activate(ApplicationAddInSite site, bool firstTime)
@@ -25,7 +24,7 @@ namespace MKKit
             catch (Exception ex)
             {
                 Log("Activate FAILED: " + ex);
-                MessageBox.Show("MK Kit không khởi động được:\n" + ex.Message + "\n\nChi tiết: %TEMP%\\MKKit.log", "MK Kit");
+                Dialog.Warn("MK Kit không khởi động được:\n" + ex.Message + "\n\nChi tiết: %TEMP%\\MKKit.log");
             }
         }
 
@@ -74,7 +73,7 @@ namespace MKKit
         private static void RunSafe(Action a)
         {
             try { a(); }
-            catch (Exception ex) { MessageBox.Show("Lỗi: " + ex.Message, "MK Kit"); }
+            catch (Exception ex) { Log("Command: " + ex); Dialog.Warn("Lỗi: " + ex.Message); }
         }
 
         public void Deactivate()

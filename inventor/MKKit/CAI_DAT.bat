@@ -12,7 +12,7 @@ for /d %%D in ("C:\Program Files\Autodesk\Inventor 20*") do (
 )
 if not defined YEAR (echo [LOI] Khong tim thay Inventor trong C:\Program Files\Autodesk. & pause & exit /b)
 set "INVDIR=C:\Program Files\Autodesk\Inventor %YEAR%"
-if %YEAR% GEQ 2025 (set "TF=net8.0-windows") else (set "TF=net48")
+if %YEAR% GEQ 2025 (set "TF=net8.0") else (set "TF=net48")
 echo Inventor %YEAR%  ->  build %TF%
 
 rem --- Can .NET SDK 8 ---

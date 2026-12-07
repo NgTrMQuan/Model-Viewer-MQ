@@ -4,7 +4,6 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
-using System.Windows.Forms;
 using Inventor;
 using Path = System.IO.Path;
 using File = System.IO.File;
@@ -23,9 +22,9 @@ namespace MKKit
             Document doc = app.ActiveDocument;
             if (doc == null || (doc.DocumentType != DocumentTypeEnum.kAssemblyDocumentObject &&
                                 doc.DocumentType != DocumentTypeEnum.kPartDocumentObject))
-            { MessageBox.Show("Hãy mở một file .iam hoặc .ipt.", "MK Kit"); return; }
+            { Dialog.Warn("Hãy mở một file .iam hoặc .ipt."); return; }
             if (string.IsNullOrEmpty(doc.FullFileName))
-            { MessageBox.Show("Hãy lưu file trước khi xuất.", "MK Kit"); return; }
+            { Dialog.Warn("Hãy lưu file trước khi xuất."); return; }
 
             _bodies = 0; _failed = 0; _lastError = "";
             string baseName = Path.Combine(Path.GetDirectoryName(doc.FullFileName), Path.GetFileNameWithoutExtension(doc.FullFileName));
@@ -64,17 +63,15 @@ namespace MKKit
 
             if (_bodies == 0)
             {
-                MessageBox.Show("Không xuất được hình học nào (" + _failed + " khối lỗi).\n" + _lastError +
-                    "\n\nChi tiết: %TEMP%\\MKKit.log", "MK Kit");
+                Dialog.Warn("Không xuất được hình học nào (" + _failed + " khối lỗi).\n" + _lastError +
+                    "\n\nChi tiết: %TEMP%\\MKKit.log");
                 return;
             }
             var enc = new UTF8Encoding(false);
             File.WriteAllText(baseName + ".obj", obj.ToString(), enc);
             File.WriteAllText(baseName + ".json", BuildJson(doc, parts), enc);
 
-            var r = MessageBox.Show($"Đã xuất {parts.Count} chi tiết, {_bodies} khối" + (_failed > 0 ? $" ({_failed} khối lỗi)" : "") + $":\n{baseName}.obj\n{baseName}.json\n\nMở thư mục chứa file?",
-                "MK Kit", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
-            if (r == DialogResult.Yes)
+            if (Dialog.YesNo($"Đã xuất {parts.Count} chi tiết, {_bodies} khối" + (_failed > 0 ? $" ({_failed} khối lỗi)" : "") + $":\n{baseName}.obj\n{baseName}.json\n\nMở thư mục chứa file?"))
                 System.Diagnostics.Process.Start("explorer.exe", "/select,\"" + baseName + ".obj\"");
         }
 
