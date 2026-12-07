@@ -1,8 +1,12 @@
 # MK Model Viewer
 
-**Dùng ngay trên web:** https://ngtrmquan.github.io/Model-Viewer-MQ/ — kéo file .obj + .json xuất từ add-in MK Kit vào trang.
+Web viewer cho mô hình **Autodesk Inventor** (cơ khí): xem 3D, thông tin từng chi tiết, đo có bắt điểm, mặt cắt, mô phỏng lắp ráp, BOM, bản vẽ A3 tự sinh + PDF bản vẽ gốc.
 
+- **Dùng ngay:** https://ngtrmquan.github.io/Model-Viewer-MQ/ — kéo file `…_MKViewer.zip` xuất từ add-in MK Kit.
+- **Mô tả đầy đủ:** [PROJECT.md](PROJECT.md) · **Ghi chú cho AI agent:** [AGENTS.md](AGENTS.md)
+- **Add-in Inventor:** `inventor/MKKit/CAI_DAT_NHANH.bat` → Inventor › MK Kit › Xuất cho Viewer.
 
+---
 ## 1. Tạo tài khoản APS (một lần)
 1. Vào https://aps.autodesk.com → Sign in bằng tài khoản Autodesk.
 2. Developer Hub → Create app → chọn loại Server-to-Server (hoặc Traditional Web App).
