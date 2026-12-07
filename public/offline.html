@@ -331,6 +331,7 @@ function adopt(obj,fname,ext){
     m.userData.home=m.position.clone();m.userData.dir=b.sub(a)});
   ASM.name=fname;ASM.code=fname.replace(/\.[^.]+$/,'');ASM.designer='';ASM.date=new Date().toLocaleDateString('vi-VN');
   $('#sub').textContent='· '+fname;$('#welcome').hidden=true;$('#explode').textContent='Tách rời (Explode)';
+  if(!meshes.length){$('#welcome').hidden=false;toast('File không có hình học nào. Hãy xuất lại bằng MK Kit bản mới.');return}
   restoreMeta();if(pending){applyMeta(pending);pending=null;persistMeta()}tree();fit();select(null);toast(`Đã mở ${fname}: ${PARTS.length} chi tiết, ${meshes.length} khối`)}
 const INV=['ipt','iam','zip','idw','dwg','step','stp'];
 function simulate(name){

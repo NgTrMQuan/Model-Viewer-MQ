@@ -27,6 +27,7 @@ namespace MKKit
             if (string.IsNullOrEmpty(doc.FullFileName))
             { MessageBox.Show("Hãy lưu file trước khi xuất.", "MK Kit"); return; }
 
+            _bodies = 0; _failed = 0; _lastError = "";
             string baseName = Path.Combine(Path.GetDirectoryName(doc.FullFileName), Path.GetFileNameWithoutExtension(doc.FullFileName));
             var obj = new StringBuilder("# MK Model Viewer export - don vi mm\n");
             var parts = new Dictionary<string, Document>();
@@ -42,8 +43,11 @@ namespace MKKit
                     string code = PartNo(pdoc);
                     if (!parts.ContainsKey(code)) parts[code] = pdoc;
                     count[code] = count.TryGetValue(code, out int n) ? n + 1 : 1;
-                    foreach (SurfaceBody body in occ.SurfaceBodies)
-                        vOffset = WriteBody(obj, body, code + ":" + count[code], vOffset);
+                    // Lay khoi goc trong file chi tiet roi tu bien doi theo vi tri lap (on dinh hon proxy)
+                    if (!(occ.Definition is PartComponentDefinition pdef)) continue;
+                    Matrix m = occ.Transformation;
+                    foreach (SurfaceBody body in pdef.SurfaceBodies)
+                        vOffset = WriteBody(obj, body, code + ":" + count[code], vOffset, m);
                 }
             }
             else if (doc is PartDocument prt)
@@ -58,24 +62,52 @@ namespace MKKit
                 }
             }
 
+            if (_bodies == 0)
+            {
+                MessageBox.Show("Không xuất được hình học nào (" + _failed + " khối lỗi).\n" + _lastError +
+                    "\n\nChi tiết: %TEMP%\\MKKit.log", "MK Kit");
+                return;
+            }
             var enc = new UTF8Encoding(false);
             File.WriteAllText(baseName + ".obj", obj.ToString(), enc);
             File.WriteAllText(baseName + ".json", BuildJson(doc, parts), enc);
 
-            var r = MessageBox.Show($"Đã xuất {parts.Count} chi tiết:\n{baseName}.obj\n{baseName}.json\n\nMở thư mục chứa file?",
+            var r = MessageBox.Show($"Đã xuất {parts.Count} chi tiết, {_bodies} khối" + (_failed > 0 ? $" ({_failed} khối lỗi)" : "") + $":\n{baseName}.obj\n{baseName}.json\n\nMở thư mục chứa file?",
                 "MK Kit", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
             if (r == DialogResult.Yes)
                 System.Diagnostics.Process.Start("explorer.exe", "/select,\"" + baseName + ".obj\"");
         }
 
-        static int WriteBody(StringBuilder sb, SurfaceBody body, string name, int vOffset)
+        static int _bodies, _failed;
+        static string _lastError = "";
+
+        static int WriteBody(StringBuilder sb, SurfaceBody body, string name, int vOffset, Matrix m = null)
         {
             int vc, fc;
             double[] coords, norms;
             int[] idx;
             try { body.CalculateFacets(Tolerance, out vc, out fc, out coords, out norms, out idx); }
-            catch { return vOffset; }
+            catch (Exception ex)
+            {
+                _failed++; _lastError = name + ": " + ex.Message;
+                StandardAddInServer.Log("CalculateFacets " + name + ": " + ex);
+                return vOffset;
+            }
             if (vc == 0) return vOffset;
+            _bodies++;
+            if (m != null)
+            {
+                // Bien doi toa do tu he chi tiet sang he lap rap: p' = M * p
+                double[] c = new double[16];
+                for (int r = 0; r < 4; r++) for (int k = 0; k < 4; k++) c[r * 4 + k] = m.get_Cell(r + 1, k + 1);
+                for (int i = 0; i < vc; i++)
+                {
+                    double x = coords[i * 3], y = coords[i * 3 + 1], z = coords[i * 3 + 2];
+                    coords[i * 3]     = c[0] * x + c[1] * y + c[2] * z + c[3];
+                    coords[i * 3 + 1] = c[4] * x + c[5] * y + c[6] * z + c[7];
+                    coords[i * 3 + 2] = c[8] * x + c[9] * y + c[10] * z + c[11];
+                }
+            }
             sb.Append("o ").Append(name.Replace(' ', '_')).Append('\n');
             for (int i = 0; i < vc; i++)   // cm -> mm
                 sb.Append("v ").Append((coords[i * 3] * 10).ToString("0.####", CI)).Append(' ')

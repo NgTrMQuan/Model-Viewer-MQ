@@ -41,8 +41,10 @@ Sub Main()
 			If Not parts.ContainsKey(code) Then parts.Add(code, pdoc)
 			If Not count.ContainsKey(code) Then count(code) = 0
 			count(code) += 1
-			For Each body As SurfaceBody In occ.SurfaceBodies
-				vOffset = WriteBody(obj, body, code & ":" & count(code), tol, vOffset, ci)
+			If Not TypeOf occ.Definition Is PartComponentDefinition Then Continue For
+			Dim pdef As PartComponentDefinition = occ.Definition
+			For Each body As SurfaceBody In pdef.SurfaceBodies
+				vOffset = WriteBody(obj, body, code & ":" & count(code), tol, vOffset, ci, occ.Transformation)
 			Next
 		Next
 	Else
@@ -66,7 +68,7 @@ Sub Main()
 End Sub
 
 ' ---------- Ghi lưới tam giác của một khối vào OBJ ----------
-Function WriteBody(sb As StringBuilder, body As SurfaceBody, name As String, tol As Double, vOffset As Integer, ci As CultureInfo) As Integer
+Function WriteBody(sb As StringBuilder, body As SurfaceBody, name As String, tol As Double, vOffset As Integer, ci As CultureInfo, Optional m As Matrix = Nothing) As Integer
 	Dim vc As Integer, fc As Integer
 	Dim coords() As Double = {}, norms() As Double = {}
 	Dim idx() As Integer = {}
@@ -76,6 +78,14 @@ Function WriteBody(sb As StringBuilder, body As SurfaceBody, name As String, tol
 		Return vOffset
 	End Try
 	If vc = 0 Then Return vOffset
+	If m IsNot Nothing Then
+		For i As Integer = 0 To vc - 1
+			Dim x As Double = coords(i * 3), y As Double = coords(i * 3 + 1), z As Double = coords(i * 3 + 2)
+			coords(i * 3) = m.Cell(1, 1) * x + m.Cell(1, 2) * y + m.Cell(1, 3) * z + m.Cell(1, 4)
+			coords(i * 3 + 1) = m.Cell(2, 1) * x + m.Cell(2, 2) * y + m.Cell(2, 3) * z + m.Cell(2, 4)
+			coords(i * 3 + 2) = m.Cell(3, 1) * x + m.Cell(3, 2) * y + m.Cell(3, 3) * z + m.Cell(3, 4)
+		Next
+	End If
 	sb.AppendLine("o " & name.Replace(" ", "_"))
 	For i As Integer = 0 To vc - 1
 		' cm -> mm
