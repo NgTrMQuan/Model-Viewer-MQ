@@ -121,6 +121,9 @@ input[type=range]{accent-color:#0e0f12}#explode{width:120px}#secPos{width:100px}
 .sheet.vec{padding:4px;cursor:zoom-in}.sheet.vec svg{display:block;width:100%;height:auto}
 .modal{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:20px;background:rgba(14,15,18,.35);backdrop-filter:blur(4px)}
 .modal[hidden]{display:none}
+#authModal.locked{background:rgba(14,15,18,.72);backdrop-filter:blur(10px);z-index:60}#authModal.locked #authClose{display:none}
+.authbox .rem{display:flex;align-items:center;gap:8px;margin:10px 0 2px;font-size:13px}.authbox .rem input{width:auto;margin:0}
+#aCap{margin-top:10px;min-height:0}.gatebrand{font-size:13px;opacity:.75;margin:-4px 0 10px}
 .mbox{width:min(1180px,100%);max-height:calc(100vh - 40px);overflow:auto;padding:20px 22px;background:rgba(255,255,255,.94)}
 .mhead{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}.mhead h3{font:600 22px/1.1 'Inter Tight';margin:0 auto 0 0}
 .mbox table{font-size:13px}.mbox tfoot td{font-weight:600;border-top:2px solid #0e0f12}
@@ -209,7 +212,7 @@ input[type=range]{accent-color:#0e0f12}#explode{width:120px}#secPos{width:100px}
 <div class="main">
   <aside class="glass"><h2>CÂY LẮP RÁP</h2><input id="q" type="search" placeholder="Tìm chi tiết, mã, vật liệu…" aria-label="Tìm chi tiết"><div class="tree" id="tree"></div></aside>
   <div class="vp" id="vp">
-    <div class="hint">Trái: xoay · Phải: dịch · Lăn: zoom · Click: chọn · <b id="ver">v1.7 (07/12 16:45)</b></div>
+    <div class="hint">Trái: xoay · Phải: dịch · Lăn: zoom · Click: chọn · <b id="ver">v1.8 (07/12 17:00)</b></div>
     <div id="mlabel"></div>
     <div id="pins"></div>
     <div id="notePop" class="glass" hidden><textarea id="noteTxt" rows="3" placeholder="Nhập ghi chú… (vd: kiểm tra lại dung sai lỗ Ø25)" aria-label="Nội dung ghi chú"></textarea><div class="acts"><button class="btn" id="noteCancel">Huỷ</button><button class="btn pri" id="noteSave">Lưu ghi chú</button></div></div>
@@ -267,7 +270,7 @@ input[type=range]{accent-color:#0e0f12}#explode{width:120px}#secPos{width:100px}
 <script>
 /* CẤU HÌNH ĐĂNG NHẬP & THƯ VIỆN (Supabase). Điền Project URL và anon public key (Settings › API).
    anon key là khoá công khai, an toàn khi đặt trong trang vì dữ liệu được bảo vệ bằng Row Level Security (supabase/setup.sql). */
-window.MKV_CLOUD={url:'https://pmywdnhotyixaxspmnjr.supabase.co',anonKey:'sb_publishable_viZTJNiuKwBKXJQvWT8SsA_6j3-thpf'};
+window.MKV_CLOUD={url:'https://pmywdnhotyixaxspmnjr.supabase.co',anonKey:'sb_publishable_viZTJNiuKwBKXJQvWT8SsA_6j3-thpf',turnstile:''/* Cloudflare Turnstile site key */};
 </script>
 <script>
 {
@@ -642,7 +645,7 @@ document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;
   const tag=(e.target.tagName||'').toLowerCase();if(tag==='textarea'||tag==='input'&&e.target.type!=='range'){e.target.blur()}
   const open=[...document.querySelectorAll('.modal')].filter(m=>!m.hidden);
-  if(open.length){open.forEach(m=>m.hidden=true);return}
+  if(open.length){open.forEach(m=>{if(!m.classList.contains('locked'))m.hidden=true});return}
   if(!$('#notePop').hidden){closeNote();return}
   if(measuring){if(mPts.length){clearMeasure();toast('Đã xoá phép đo — bấm điểm mới để đo lại (Esc lần nữa để thoát)')}
     else{measuring=false;$('#measure').classList.remove('on');snapEl.style.display='none';toast('Thoát công cụ đo')}return}
@@ -994,10 +997,22 @@ $('#sample').onclick=()=>{snapCache.clear();seen.clear();stopSim();setTimeout(lo
 
 // ---------- ĐĂNG NHẬP & THƯ VIỆN MÔ HÌNH (Supabase) ----------
 const CFG=window.MKV_CLOUD||{};let sb=null,sbUser=null;
+const remOn=()=>{try{return localStorage.getItem('mkv:remember')!=='0'}catch(e){return true}};
+const authStore={getItem:k=>{try{return (remOn()?localStorage:sessionStorage).getItem(k)}catch(e){return null}},
+  setItem:(k,v)=>{try{(remOn()?localStorage:sessionStorage).setItem(k,v);(remOn()?sessionStorage:localStorage).removeItem(k)}catch(e){}},
+  removeItem:k=>{try{localStorage.removeItem(k);sessionStorage.removeItem(k)}catch(e){}}};
+function gate(){if(!sb)return;const M=$('#authModal');if(sbUser){M.classList.remove('locked');return}
+  M.classList.add('locked');renderAuth('in');M.hidden=false}
+// Cloudflare Turnstile (chống bot) — bật khi có CFG.turnstile
+let tsId=null,tsToken='';
+function loadTS(){return new Promise(r=>{if(window.turnstile)return r();const s=document.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';s.async=true;s.onload=()=>r();s.onerror=()=>r();document.head.appendChild(s)})}
+async function mountTS(){const el=$('#aCap');if(!el||!CFG.turnstile)return;await loadTS();if(!window.turnstile||!document.body.contains(el))return;tsToken='';
+  try{tsId=window.turnstile.render(el,{sitekey:CFG.turnstile,theme:document.documentElement.classList.contains('dark')?'dark':'light',language:'vi',callback:t=>tsToken=t,'expired-callback':()=>tsToken='','error-callback':()=>tsToken=''})}catch(e){}}
+function resetTS(){tsToken='';try{if(window.turnstile&&tsId!==null)window.turnstile.reset(tsId)}catch(e){}}
 function cloudReady(){return !!(CFG.url&&CFG.anonKey&&window.supabase)}
-if(cloudReady()){try{sb=window.supabase.createClient(CFG.url,CFG.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
-  sb.auth.getSession().then(({data})=>{const u=data&&data.session&&data.session.user;setUser(u);if(!u){renderAuth('in');$('#authModal').hidden=false}});
-  sb.auth.onAuthStateChange((_e,session)=>setUser(session&&session.user))}catch(e){sb=null}}
+if(cloudReady()){try{sb=window.supabase.createClient(CFG.url,CFG.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:authStore,storageKey:'mkv-auth'}});
+  sb.auth.getSession().then(({data})=>{setUser(data&&data.session&&data.session.user);gate()});
+  sb.auth.onAuthStateChange((_e,session)=>{setUser(session&&session.user);if(!sbUser)gate()})}catch(e){sb=null}}
 function setUser(u){sbUser=u||null;$('#authTxt').textContent=sbUser?(sbUser.email||'Tài khoản').split('@')[0]:'Đăng nhập';
   $('#authBtn').classList.toggle('on',!!sbUser);$('#libBtn').hidden=!sbUser}
 const autoSaveOn=()=>{try{return localStorage.getItem('mkv:autosave')!=='0'}catch(e){return true}};
@@ -1005,7 +1020,7 @@ $('#autoSave').checked=autoSaveOn();$('#autoSave').onchange=e=>{try{localStorage
 function needLogin(){if(!sb||sbUser)return true;toast('Vui lòng đăng nhập để tải mô hình lên');renderAuth('in');$('#authModal').hidden=false;return false}
 ['#file','#file2'].forEach(id=>$(id).addEventListener('click',e=>{if(!needLogin())e.preventDefault()}));
 $('#authBtn').onclick=()=>{renderAuth(sbUser?'me':'in');$('#authModal').hidden=false};
-$('#authClose').onclick=()=>$('#authModal').hidden=true;
+$('#authClose').onclick=()=>{if(!$('#authModal').classList.contains('locked'))$('#authModal').hidden=true};
 function renderAuth(mode){const B=$('#authBody'),T=$('#authTitle');
   if(!cloudReady()){T.textContent='Chưa cấu hình đăng nhập';
     B.innerHTML=`<p>Tính năng đăng nhập và thư viện cần một dự án <b>Supabase</b> (miễn phí). Quản trị viên trang làm 1 lần:</p>
@@ -1015,30 +1030,35 @@ function renderAuth(mode){const B=$('#authBody'),T=$('#authTitle');
   if(mode==='me'){T.textContent='Tài khoản';
     B.innerHTML=`<p>Đang đăng nhập: <b>${esc(sbUser.email||'')}</b></p><div class="acts"><button class="btn" id="aLib">Mở thư viện</button><button class="btn pri" id="aOut">Đăng xuất</button></div>`;
     $('#aLib').onclick=()=>{$('#authModal').hidden=true;openLib()};
-    $('#aOut').onclick=async()=>{await sb.auth.signOut();setUser(null);$('#authModal').hidden=true;toast('Đã đăng xuất')};return}
+    $('#aOut').onclick=async()=>{await sb.auth.signOut();setUser(null);toast('Đã đăng xuất');gate()};return}
   const up=mode==='up',fg=mode==='forgot';T.textContent=up?'Tạo tài khoản':fg?'Quên mật khẩu':'Đăng nhập';
-  B.innerHTML=`<form id="aForm" novalidate><label for="aEmail">Email</label><input id="aEmail" type="email" autocomplete="email" required>
-    ${fg?'':`<label for="aPass">Mật khẩu${up?' (tối thiểu 6 ký tự)':''}</label><input id="aPass" type="password" autocomplete="${up?'new-password':'current-password'}" minlength="6" required>`}
+  B.innerHTML=`${$('#authModal').classList.contains('locked')?'<p class="gatebrand">Đăng nhập để sử dụng MK Model Viewer.</p>':''}<form id="aForm" method="post" action="#" novalidate><label for="aEmail">Email</label><input id="aEmail" name="email" type="email" autocomplete="username email" required>
+    ${fg?'':`<label for="aPass">Mật khẩu${up?' (tối thiểu 6 ký tự)':''}</label><input id="aPass" name="password" type="password" autocomplete="${up?'new-password':'current-password'}" minlength="6" required>`}
+    ${fg?'':'<label class="rem"><input type="checkbox" id="aRem"> Ghi nhớ đăng nhập trên máy này</label>'}
+    <div id="aCap"></div>
     <div class="acts"><button class="btn pri" type="submit">${up?'Đăng ký':fg?'Gửi email đặt lại':'Đăng nhập'}</button></div>
     <div class="authmsg" id="aMsg" role="status"></div></form>
     <div>${mode!=='in'?'<button class="linkbtn" data-m="in">Đã có tài khoản? Đăng nhập</button>':'<button class="linkbtn" data-m="up">Chưa có tài khoản? Đăng ký</button> · <button class="linkbtn" data-m="forgot">Quên mật khẩu</button>'}</div>`;
   B.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>renderAuth(b.dataset.m));
-  $('#aEmail').focus();
+  try{$('#aEmail').value=localStorage.getItem('mkv:lastEmail')||''}catch(e){}if($('#aRem'))$('#aRem').checked=remOn();
+  ($('#aEmail').value&&$('#aPass')?$('#aPass'):$('#aEmail')).focus();mountTS();
   $('#aForm').onsubmit=async e=>{e.preventDefault();const em=$('#aEmail').value.trim(),pw=fg?'':$('#aPass').value,msg=$('#aMsg');
     const say=(t,ok)=>{msg.textContent=t;msg.className='authmsg '+(ok?'ok':'err')};
     if(!/^\S+@\S+\.\S+$/.test(em))return say('Email không hợp lệ');if(!fg&&pw.length<6)return say('Mật khẩu tối thiểu 6 ký tự');
-    say('Đang xử lý…',true);
+    if(CFG.turnstile&&!tsToken)return say('Vui lòng hoàn tất bước xác minh Cloudflare');
+    try{localStorage.setItem('mkv:remember',$('#aRem')&&!$('#aRem').checked?'0':'1');localStorage.setItem('mkv:lastEmail',em)}catch(x){}
+    const cap=CFG.turnstile?{captchaToken:tsToken}:{};say('Đang xử lý…',true);
     try{let r;
-      if(up)r=await sb.auth.signUp({email:em,password:pw,options:{emailRedirectTo:location.origin+location.pathname}});
-      else if(fg)r=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});
-      else r=await sb.auth.signInWithPassword({email:em,password:pw});
-      if(r.error)return say(viErr(r.error.message));
+      if(up)r=await sb.auth.signUp({email:em,password:pw,options:{emailRedirectTo:location.origin+location.pathname,...cap}});
+      else if(fg)r=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname,...cap});
+      else r=await sb.auth.signInWithPassword({email:em,password:pw,options:cap});
+      if(r.error){resetTS();return say(viErr(r.error.message))}
       if(up&&!(r.data&&r.data.session))return say('Đã tạo tài khoản. Mở email để xác nhận, rồi đăng nhập.',true);
       if(fg)return say('Đã gửi email đặt lại mật khẩu.',true);
-      setUser(r.data.user||(r.data.session&&r.data.session.user));$('#authModal').hidden=true;toast('Xin chào '+em.split('@')[0]);
+      setUser(r.data.user||(r.data.session&&r.data.session.user));$('#authModal').classList.remove('locked');$('#authModal').hidden=true;toast('Xin chào '+em.split('@')[0]);
     }catch(err){say('Không kết nối được máy chủ: '+err.message)}}}
 function viErr(m){m=String(m||'');if(/Invalid login/i.test(m))return 'Sai email hoặc mật khẩu';if(/not confirmed/i.test(m))return 'Email chưa được xác nhận — kiểm tra hộp thư';
-  if(/already registered|already exists/i.test(m))return 'Email này đã có tài khoản';if(/rate limit/i.test(m))return 'Thao tác quá nhanh, thử lại sau ít phút';return m}
+  if(/already registered|already exists/i.test(m))return 'Email này đã có tài khoản';if(/captcha/i.test(m))return 'Xác minh Cloudflare không hợp lệ, thử lại';if(/rate limit/i.test(m))return 'Thao tác quá nhanh, thử lại sau ít phút';return m}
 // --- lưu / mở / xoá mô hình ---
 const ascii=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').replace(/[^\w.-]+/g,'_').slice(0,80);
 async function saveToLib(files,label){try{
