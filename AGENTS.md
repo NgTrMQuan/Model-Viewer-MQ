@@ -1,0 +1,38 @@
+# AGENTS.md — MK Model Viewer
+
+## Mục tiêu
+Web viewer (giống Autodesk Viewer) chuyên xem mô hình từ Autodesk Inventor:
+1. Xem mô hình 3D của cụm lắp (assembly): xoay, dịch, zoom, tách rời (explode), cô lập chi tiết.
+2. Click vào từng chi tiết → hiện thông tin: mã, tên, vật liệu, khối lượng, người thiết kế/kiểm tra, revision, dung sai & lắp ghép, nhám bề mặt, bản vẽ 2D.
+3. Xuất bản vẽ ra PDF (từng chi tiết hoặc cả bộ).
+
+## Hiện trạng (v0.3)
+- Kiến trúc mới: Node.js/Express (`server.js`) + Autodesk Viewer SDK v7 (`public/index.html`).
+- Luồng: upload .ipt/.idw/.zip(.iam) → OSS bucket (signed S3) → Model Derivative (SVF2, 2D+3D) → Viewer.
+- Click chi tiết → đọc iProperties qua `viewer.getProperties`; thuộc tính Custom chứa "Dung sai" được gom riêng.
+- PDF: ảnh khung nhìn hiện tại (3D hoặc sheet .idw) + khung tên, jsPDF.
+
+## Lịch sử v0.1 (prototype Three.js, đã thay thế)
+- `index.html` một file duy nhất: Three.js r128 + OrbitControls + GLTFLoader, jsPDF 2.5.1 (CDN).
+- Dữ liệu mẫu: cụm trục TD-01 (tấm đế, 2 gối đỡ, trục, puly, ổ 6205), hình học dựng bằng code.
+- Có thể nạp `.glb/.gltf` thật; tên mesh phải trùng `code` chi tiết để ghép metadata.
+- Nạp metadata `.json` dạng `{ "parts": [ {code, name, material, mass, designer, checker, rev, qty, tol:[[yếu tố, dung sai, tiêu chuẩn]], surf, note} ] }`.
+- Bản vẽ 2D hiện là hình chiếu đơn giản sinh từ kích thước, chưa phải bản vẽ .idw thật.
+- PDF dùng font Helvetica nên tạm bỏ dấu tiếng Việt.
+
+## Luồng dữ liệu đích (từ Inventor)
+- Hình học: Inventor → xuất glTF/GLB (Inventor 2024+ hoặc qua OBJ/STEP → Blender/FreeCAD → GLB).
+- Metadata: script iLogic duyệt `AllReferencedDocuments`, đọc iProperties (Part Number, Description, Material, Mass, Designer, Checked By, Revision) → JSON.
+- Bản vẽ: xuất `.idw/.dwg` sang PDF ngay trong Inventor (iLogic `TranslatorAddIn` PDF) và gắn đường dẫn vào JSON → viewer nhúng PDF thật.
+- Phương án nâng cao: Autodesk Platform Services (APS) Model Derivative + Viewer SDK để đọc trực tiếp .iam/.ipt (cần server + key).
+
+## Lộ trình
+- [ ] v0.2: tách thành Vite + TypeScript (src/viewer, src/panel, src/pdf); nhúng font Việt (Roboto/Noto) vào jsPDF.
+- [ ] v0.3: script iLogic xuất JSON + PDF bản vẽ; viewer hiển thị PDF thật bằng pdf.js.
+- [ ] v0.4: đo kích thước (measure), mặt cắt (section plane), ghi chú/markup.
+- [ ] v0.5: backend (Node/FastAPI) lưu dự án, phân quyền; tuỳ chọn tích hợp APS.
+
+## Quy ước
+- Giao diện tiếng Việt, thuật ngữ kỹ thuật kèm tiếng Anh trong ngoặc.
+- Đơn vị SI (mm, kg). Dung sai theo ISO 286 / TCVN 2244-2245, GD&T theo ISO 1101.
+- Mọi dữ liệu từ file người dùng hiển thị bằng escape/textContent, không chèn HTML thô.

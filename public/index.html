@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MK Model Viewer</title>
+<link rel="stylesheet" href="https://developer.api.autodesk.com/modelderivative/v2/viewers/7.*/style.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--panel:#f4f4f4;--line:#e0e0e0;--ink:#111;--mute:#6b6b6b}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+.btn{min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{border-color:#999}.btn:focus-visible{outline:2px solid #111;outline-offset:2px}
+.btn.pri{background:#111;color:#fff;border-color:#111;font-weight:600}
+.app{display:grid;grid-template-rows:auto 1fr;height:100vh}
+header{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{font:600 19px/1.1 'Inter Tight',sans-serif;margin:0 auto 0 0}
+header h1 span{color:var(--mute);font-weight:500}
+.main{display:grid;grid-template-columns:260px minmax(0,1fr) 360px;min-height:0}
+aside,.info{overflow:auto;padding:14px}
+aside{border-right:1px solid var(--line)}.info{border-left:1px solid var(--line)}
+h2{font:600 13px/1 Inter;color:var(--mute);margin:14px 2px 8px}
+.list button{display:block;width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:6px;cursor:pointer;min-height:40px}
+.list button:hover{background:var(--panel)}.list button.on{background:#111;color:#fff}
+.list small{display:block;opacity:.65;font-size:12px}
+#viewer{position:relative}
+.drop{position:absolute;inset:0;display:none;place-items:center;background:#ffffffe6;border:2px dashed #111;font-size:18px;z-index:10}
+#viewer.drag .drop{display:grid}
+.welcome{position:absolute;inset:0;display:grid;place-items:center;padding:20px;z-index:5;background:linear-gradient(#fff,#ececec)}
+.welcome[hidden]{display:none}
+.card{background:#fff;border:2px dashed #9a9a9a;border-radius:14px;padding:clamp(20px,4vw,40px);max-width:600px;text-align:center}
+.card h3{font:600 clamp(22px,3vw,30px)/1.1 'Inter Tight',sans-serif;margin:0 0 8px}
+.card p{color:var(--mute);margin:0 0 16px}
+.fmt{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.fmt span{border:1px solid var(--line);border-radius:20px;padding:2px 10px;font-size:13px;color:var(--mute)}
+.info h3{font:600 22px/1.15 'Inter Tight',sans-serif;margin:0 0 4px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:10px 0}
+dt{color:var(--mute)}dd{margin:0;overflow-wrap:anywhere}
+details{border-top:1px solid var(--line);padding:6px 0}
+summary{cursor:pointer;font-weight:500;padding:4px 0}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td{padding:4px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+td:first-child{color:var(--mute);width:45%}
+.empty,.note{color:var(--mute);font-size:14px}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:#111;width:0}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#111;color:#fff;padding:8px 14px;border-radius:8px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:99}
+.toast.on{opacity:1}
+dialog{border:1px solid var(--line);border-radius:12px;max-width:440px;width:92vw}
+dialog input{width:100%;font-size:16px;padding:8px;border:1px solid var(--line);border-radius:6px;margin:6px 0 12px}
+@media(max-width:1000px){.main{grid-template-columns:1fr}aside{max-height:28vh;border-right:0}#viewer{height:60vh}.info{border-left:0;border-top:1px solid var(--line)}.app{height:auto}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <h1>MK Model Viewer <span id="sub">· Inventor</span></h1>
+  <label class="btn pri">Tải file Inventor lên<input id="file" type="file" accept=".ipt,.iam,.idw,.dwg,.zip,.step,.stp" hidden></label>
+  <button class="btn" id="pdf">Xuất PDF</button>
+</header>
+<div class="main">
+  <aside>
+    <h2>Mô hình đã tải lên</h2><div class="list" id="models"><div class="empty">Đang tải danh sách…</div></div>
+    <h2>Bản vẽ & hình chiếu (Views/Sheets)</h2><div class="list" id="views"><div class="empty">Mở một mô hình để xem.</div></div>
+    <div id="job"></div>
+  </aside>
+  <div id="viewer">
+    <div class="welcome" id="welcome"><div class="card">
+      <h3>Tải file Inventor của bạn lên</h3>
+      <p>Kéo thả file vào đây hoặc bấm chọn file. File được chuyển đổi bằng dịch vụ Autodesk (APS), lần đầu mất khoảng 1–5 phút tuỳ dung lượng.</p>
+      <label class="btn pri">Chọn file<input id="file2" type="file" accept=".ipt,.iam,.idw,.dwg,.zip,.step,.stp" hidden></label>
+      <div class="fmt"><span>.ipt chi tiết</span><span>.iam (nén .zip bằng Pack and Go)</span><span>.idw / .dwg bản vẽ</span><span>.step</span></div>
+    </div></div>
+    <div class="drop">Thả file Inventor vào đây</div>
+  </div>
+  <section class="info" id="info"><div class="empty">Click vào một chi tiết trên mô hình để xem thông tin (iProperties).</div></section>
+</div>
+</div>
+<dialog id="dlg"><form method="dialog" id="dlgForm">
+  <h3 style="margin-top:0">Tên file lắp ráp chính</h3>
+  <p class="note">File .zip chứa nhiều file. Nhập tên file .iam gốc trong đó (đúng chữ hoa/thường).</p>
+  <input id="root" placeholder="Ví dụ: CumTrucTruyenDong.iam" required>
+  <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" value="cancel" formnovalidate>Huỷ</button><button class="btn pri" value="ok">Tải lên</button></div>
+</form></dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://developer.api.autodesk.com/modelderivative/v2/viewers/7.*/viewer3D.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2600)};
+let viewer,doc,current=null,lastProps=null;
+
+// ---------- Khởi tạo Viewer ----------
+Autodesk.Viewing.Initializer({env:'AutodeskProduction2',api:'streamingV2',
+  getAccessToken:cb=>fetch('/api/token').then(r=>r.json()).then(t=>cb(t.access_token,t.expires_in))},()=>{
+  viewer=new Autodesk.Viewing.GuiViewer3D($('#viewer'),{extensions:['Autodesk.DocumentBrowser']});
+  viewer.start();viewer.setTheme('light-theme');viewer.setLightPreset(1);
+  viewer.setBackgroundColor(255,255,255,228,228,228);
+  viewer.addEventListener(Autodesk.Viewing.SELECTION_CHANGED_EVENT,e=>{
+    const id=e.dbIdArray[0];if(id==null)return showModel();
+    viewer.getProperties(id,showProps)});
+  loadList();
+});
+
+// ---------- Danh sách mô hình ----------
+async function loadList(){
+  try{const r=await fetch('/api/models'),list=await r.json();if(!r.ok)throw new Error(list.error);
+    $('#models').innerHTML=list.length?list.map(m=>`<button data-urn="${esc(m.urn)}" data-name="${esc(m.name)}">${esc(m.name)}<small>${(m.size/1048576).toFixed(1)} MB</small></button>`).join(''):'<div class="empty">Chưa có mô hình nào.</div>';
+  }catch(e){$('#models').innerHTML=`<div class="empty">Lỗi: ${esc(e.message)}</div>`}}
+$('#models').addEventListener('click',e=>{const b=e.target.closest('button');if(b)openModel(b.dataset.urn,b.dataset.name)});
+
+async function openModel(urn,name){
+  const s=await (await fetch(`/api/models/${urn}/status`)).json();
+  if(s.status!=='success'){watch(urn,name);return}
+  current={urn,name};$('#sub').textContent='· '+name;$('#welcome').hidden=true;
+  document.querySelectorAll('#models button').forEach(b=>b.classList.toggle('on',b.dataset.urn===urn));
+  Autodesk.Viewing.Document.load('urn:'+urn,d=>{doc=d;
+    const nodes=d.getRoot().search({type:'geometry'});
+    $('#views').innerHTML=nodes.map((n,i)=>`<button data-i="${i}">${esc(n.name())}<small>${n.is3D()?'Mô hình 3D':'Bản vẽ 2D'}</small></button>`).join('');
+    $('#views').onclick=e=>{const b=e.target.closest('button');if(b)show(nodes[+b.dataset.i])};
+    show(d.getRoot().getDefaultGeometry())},(c,m)=>toast('Không mở được mô hình: '+m))}
+function show(node){viewer.loadDocumentNode(doc,node).then(()=>{viewer.fitToView();showModel()})}
+
+// ---------- Upload ----------
+async function send(file){
+  let root='';
+  const ext=file.name.split('.').pop().toLowerCase();
+  if(ext==='iam')return toast('File .iam cần nén .zip kèm các chi tiết (Inventor: File > Save As > Pack and Go)');
+  if(ext==='zip'){$('#root').value='';$('#dlg').showModal();
+    root=await new Promise(res=>$('#dlg').addEventListener('close',()=>res($('#dlg').returnValue==='ok'?$('#root').value.trim():''),{once:true}));
+    if(!root)return}
+  const fd=new FormData();fd.append('model',file);if(root)fd.append('root',root);
+  $('#job').innerHTML=`<h2>Đang tải lên</h2><div class="note">${esc(file.name)}</div><div class="bar"><i style="width:30%"></i></div>`;
+  try{const r=await fetch('/api/models',{method:'POST',body:fd}),j=await r.json();if(!r.ok)throw new Error(j.error);
+    loadList();watch(j.urn,j.name)}catch(e){$('#job').innerHTML=`<div class="note">Lỗi: ${esc(e.message)}</div>`}}
+async function watch(urn,name){
+  const s=await (await fetch(`/api/models/${urn}/status`)).json();
+  const pct=parseInt(s.progress)||0;
+  $('#job').innerHTML=`<h2>Đang chuyển đổi</h2><div class="note">${esc(name)} · ${esc(s.progress||s.status)}</div><div class="bar"><i style="width:${s.status==='success'?100:Math.max(pct,8)}%"></i></div>`;
+  if(s.status==='success'){$('#job').innerHTML='';toast('Chuyển đổi xong: '+name);openModel(urn,name)}
+  else if(s.status==='failed'||s.status==='timeout')$('#job').innerHTML=`<div class="note">Chuyển đổi thất bại. ${esc((s.messages||[]).join(' '))}</div>`;
+  else setTimeout(()=>watch(urn,name),4000)}
+['#file','#file2'].forEach(id=>$(id).onchange=e=>{const f=e.target.files[0];if(f)send(f);e.target.value=''});
+const vp=$('#viewer');
+vp.addEventListener('dragover',e=>{e.preventDefault();vp.classList.add('drag')});
+vp.addEventListener('dragleave',()=>vp.classList.remove('drag'));
+vp.addEventListener('drop',e=>{e.preventDefault();vp.classList.remove('drag');const f=e.dataTransfer.files[0];if(f)send(f)});
+
+// ---------- Thông tin chi tiết (từ iProperties) ----------
+const KEY=[['Mã (Part Number)',/^part number$/i],['Mô tả',/^description$/i],['Vật liệu',/^material$/i],['Khối lượng',/^mass$/i],
+  ['Người thiết kế',/^(designer|author)$/i],['Người kiểm tra',/^checked by$/i],['Revision',/^revision( number)?$/i],['Dự án',/^project$/i],['Ngày tạo',/^creation date$/i]];
+const TOL=/dung sai|tolerance|lắp ghép|fit|nhám|roughness|gd&?t/i;
+function pick(props,re){const p=props.find(p=>re.test(p.displayName)&&p.displayValue!=='');return p?fmt(p):''}
+function fmt(p){let v=p.displayValue;if(typeof v==='number')v=Math.round(v*1000)/1000;return v+(p.units?' '+p.units:'')}
+function showProps(r){
+  lastProps=r;const P=r.properties||[];
+  const groups={};P.forEach(p=>(groups[p.displayCategory||'Khác']??=[]).push(p));
+  const tol=P.filter(p=>TOL.test(p.displayName));
+  $('#info').innerHTML=`<h2>Chi tiết đã chọn</h2><h3>${esc(r.name)}</h3>
+   <dl>${KEY.map(([l,re])=>{const v=pick(P,re);return v?`<dt>${l}</dt><dd>${esc(v)}</dd>`:''}).join('')}</dl>
+   <h2>Dung sai & yêu cầu kỹ thuật</h2>${tol.length?`<table>${tol.map(p=>`<tr><td>${esc(p.displayName)}</td><td>${esc(fmt(p))}</td></tr>`).join('')}</table>`:
+    '<p class="note">Chưa có. Thêm vào Inventor: iProperties > Custom, đặt tên có chữ "Dung sai" (vd: "Dung sai lỗ Ø25" = "H7").</p>'}
+   <h2>Tất cả thuộc tính</h2>${Object.entries(groups).map(([g,l])=>`<details><summary>${esc(g)} (${l.length})</summary><table>${l.map(p=>`<tr><td>${esc(p.displayName)}</td><td>${esc(fmt(p))}</td></tr>`).join('')}</table></details>`).join('')}
+   <p style="margin-top:12px"><button class="btn" id="iso">Chỉ hiện chi tiết này</button> <button class="btn" id="all">Hiện tất cả</button></p>`;
+  $('#iso').onclick=()=>{viewer.isolate(r.dbId);viewer.fitToView([r.dbId])};$('#all').onclick=()=>{viewer.showAll();viewer.fitToView()}}
+function showModel(){lastProps=null;if(!current)return;
+  $('#info').innerHTML=`<h2>Mô hình</h2><h3>${esc(current.name)}</h3><p class="note">Click vào một chi tiết để xem iProperties: mã, vật liệu, khối lượng, người thiết kế, dung sai.</p>
+  <p class="note">Thanh công cụ dưới đáy: đo (Measure), mặt cắt (Section), tách rời (Explode), cây lắp ráp (Model browser).</p>`}
+
+// ---------- Xuất PDF: ảnh khung nhìn hiện tại + khung tên ----------
+const nd=s=>String(s??'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').replace(/Ø/g,'D');
+$('#pdf').onclick=()=>{if(!viewer||!current)return toast('Chưa mở mô hình');
+  const W=1600,H=1000;viewer.getScreenShot(W,H,url=>{const img=new Image();img.onload=()=>{
+    const c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').drawImage(img,0,0);
+    const {jsPDF}=window.jspdf,d=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
+    d.setLineWidth(.5);d.rect(10,10,277,190);d.rect(20,10,267,190);d.addImage(c.toDataURL('image/jpeg',.92),'JPEG',25,15,192,120);
+    const P=lastProps?.properties||[],g=re=>nd(pick(P,re))||'-';
+    let y=20;d.setFontSize(11);d.text('YEU CAU KY THUAT',222,y);d.setFontSize(9);
+    P.filter(p=>TOL.test(p.displayName)).forEach((p,i)=>{y+=7;d.text(nd(`${i+1}. ${p.displayName}: ${fmt(p)}`),222,y,{maxWidth:62})});
+    const tx=147,ty=160;d.rect(tx,ty,140,40);[170,180,190].forEach(l=>d.line(tx,l,tx+140,l));d.line(tx+70,ty,tx+70,ty+40);
+    d.setFontSize(12);d.text(nd(lastProps?.name||current.name),tx+3,ty+7,{maxWidth:66});d.setFontSize(9);
+    d.text('Ma: '+g(KEY[0][1]),tx+73,ty+7);d.text('Vat lieu: '+g(KEY[2][1]),tx+3,ty+17,{maxWidth:66});d.text('Khoi luong: '+g(KEY[3][1]),tx+73,ty+17);
+    d.text('Thiet ke: '+g(KEY[4][1]),tx+3,ty+27);d.text('Kiem tra: '+g(KEY[5][1]),tx+73,ty+27);
+    d.text('Rev: '+g(KEY[6][1]),tx+3,ty+37);d.text(new Date().toLocaleDateString('vi-VN'),tx+73,ty+37);
+    d.save(nd((lastProps?.name||current.name).replace(/[^\w.-]+/g,'_'))+'.pdf')};img.src=url})};
+}
+</script>
+</body>
+</html>
