@@ -14,7 +14,22 @@ namespace MKKit
         private Inventor.Application _app;
         private ButtonDefinition _btnExport;
 
+        public static void Log(string msg)
+        {
+            try { System.IO.File.AppendAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "MKKit.log"), DateTime.Now.ToString("s") + "  " + msg + Environment.NewLine); } catch { }
+        }
+
         public void Activate(ApplicationAddInSite site, bool firstTime)
+        {
+            try { ActivateCore(site); Log("Activate OK"); }
+            catch (Exception ex)
+            {
+                Log("Activate FAILED: " + ex);
+                MessageBox.Show("MK Kit không khởi động được:\n" + ex.Message + "\n\nChi tiết: %TEMP%\\MKKit.log", "MK Kit");
+            }
+        }
+
+        private void ActivateCore(ApplicationAddInSite site)
         {
             _app = site.Application;
             var defs = _app.CommandManager.ControlDefinitions;
@@ -39,7 +54,7 @@ namespace MKKit
                 }
                 catch (Exception ex)
                 {
-                    System.Diagnostics.Debug.WriteLine("MKKit ribbon " + ribbonName + ": " + ex.Message);
+                    Log("Ribbon " + ribbonName + ": " + ex);
                 }
             }
         }
