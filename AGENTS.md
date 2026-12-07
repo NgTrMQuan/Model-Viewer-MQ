@@ -6,7 +6,11 @@ Web viewer (giống Autodesk Viewer) chuyên xem mô hình từ Autodesk Invento
 2. Click vào từng chi tiết → hiện thông tin: mã, tên, vật liệu, khối lượng, người thiết kế/kiểm tra, revision, dung sai & lắp ghép, nhám bề mặt, bản vẽ 2D.
 3. Xuất bản vẽ ra PDF (từng chi tiết hoặc cả bộ).
 
-## Hiện trạng (v0.3.1)
+## Hiện trạng (v0.4)
+- `inventor/XuatChoViewer.iLogic.vb`: tessellate leaf occurrences (CalculateFacets) → OBJ (mm, object = PartNumber:n) + JSON iProperties (code/name/material/mass/designer/checker/rev/surf/note/tol từ Custom).
+- offline.html nhận nhiều file cùng lúc; JSON đến trước mô hình được giữ (pending) rồi áp sau khi tải.
+
+## v0.3.1
 - Thêm `public/offline.html`: viewer Three.js (GLB/OBJ/STL), sửa thông tin chi tiết, tự sinh hình chiếu, PDF — chạy khi không có APS.
 - Server khởi động được khi thiếu .env (chỉ phục vụ chế độ ngoại tuyến); lỗi capacity exceeded có gợi ý xử lý.
 

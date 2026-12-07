@@ -27,7 +27,8 @@ Mở http://localhost:8080
 
 ## Chế độ ngoại tuyến (không cần APS)
 Mở http://localhost:8080/offline.html (hoặc bấm nút trên thanh tiêu đề).
-Xuất mô hình từ Inventor: File > Export > CAD Format > OBJ, rồi kéo thả file .obj vào trang.
+Dùng rule iLogic `inventor/XuatChoViewer.iLogic.vb` (xem inventor/HUONG_DAN.md) để xuất .obj + .json có iProperties,
+rồi kéo cả hai file vào trang. Hoặc File > Export > CAD Format > OBJ nếu không cần thông tin.
 Nhập thông tin chi tiết bằng nút "Sửa thông tin", lưu/nạp bằng file .json.
 
 ## Lỗi "API request capacity exceeded" (403)

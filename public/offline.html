@@ -80,7 +80,7 @@ select.btn{padding:0 8px}
 <div class="app">
 <header>
   <h1>MK Model Viewer <span id="sub">· Chưa có mô hình</span></h1>
-  <label class="btn pri" style="display:inline-flex;align-items:center">Tải file Inventor lên<input id="file" type="file" accept=".ipt,.iam,.zip,.idw,.dwg,.step,.stp,.glb,.gltf,.obj,.stl" hidden></label>
+  <label class="btn pri" style="display:inline-flex;align-items:center">Tải file Inventor lên<input id="file" type="file" accept=".obj,.json,.glb,.gltf,.stl,.ipt,.iam,.zip,.idw,.dwg,.step,.stp" multiple hidden></label>
   <select class="btn" id="unit" title="Đơn vị trong file mô hình"><option value="auto">Đơn vị: tự động</option><option value="mm">mm</option><option value="m">m</option><option value="in">inch</option></select>
   <label class="btn" style="display:inline-flex;align-items:center">Nạp thông tin (.json)<input id="meta" type="file" accept=".json" hidden></label>
   <button class="btn" id="saveMeta">Lưu thông tin (.json)</button>
@@ -99,9 +99,9 @@ select.btn{padding:0 8px}
     </div>
     <div class="welcome" id="welcome"><div class="card">
       <h2 id="wt">Mở mô hình xuất từ Inventor</h2>
-      <p id="wp">Chế độ ngoại tuyến: không cần tài khoản Autodesk. Xuất mô hình từ Inventor sang .obj (File > Export > CAD Format) rồi kéo thả vào đây.</p><div id="prog"></div>
-      <div class="row"><label class="btn pri" style="display:inline-flex;align-items:center">Chọn file mô hình<input id="file2" type="file" accept=".ipt,.iam,.zip,.idw,.dwg,.step,.stp,.glb,.gltf,.obj,.stl" hidden></label><button class="btn" id="sample">Xem mô hình mẫu</button></div>
-      <div class="fmt"><span>.ipt</span><span>.iam (.zip Pack and Go)</span><span>.idw / .dwg</span><span>.step</span><span>.glb / .stl / .obj</span></div>
+      <p id="wp">Chế độ ngoại tuyến: không cần tài khoản Autodesk. Chạy rule iLogic XuatChoViewer trong Inventor, rồi kéo cả file .obj và .json vào đây (chọn được nhiều file cùng lúc).</p><div id="prog"></div>
+      <div class="row"><label class="btn pri" style="display:inline-flex;align-items:center">Chọn file mô hình<input id="file2" type="file" accept=".obj,.json,.glb,.gltf,.stl,.ipt,.iam,.zip,.idw,.dwg,.step,.stp" multiple hidden></label><button class="btn" id="sample">Xem mô hình mẫu</button></div>
+      <div class="fmt"><span>.ipt</span><span>.iam (.zip Pack and Go)</span><span>.idw / .dwg</span><span>.step</span><span>.obj + .json (iLogic)</span><span>.glb / .stl</span></div>
     </div></div>
   </div>
   <section class="info" id="info"><div class="empty">Chọn một chi tiết trong mô hình hoặc trong cây lắp ráp để xem thông tin kỹ thuật.</div></section>
@@ -331,7 +331,7 @@ function adopt(obj,fname,ext){
     m.userData.home=m.position.clone();m.userData.dir=b.sub(a)});
   ASM.name=fname;ASM.code=fname.replace(/\.[^.]+$/,'');ASM.designer='';ASM.date=new Date().toLocaleDateString('vi-VN');
   $('#sub').textContent='· '+fname;$('#welcome').hidden=true;$('#explode').textContent='Tách rời (Explode)';
-  restoreMeta();tree();fit();select(null);toast(`Đã mở ${fname}: ${PARTS.length} chi tiết, ${meshes.length} khối`)}
+  restoreMeta();if(pending){applyMeta(pending);pending=null;persistMeta()}tree();fit();select(null);toast(`Đã mở ${fname}: ${PARTS.length} chi tiết, ${meshes.length} khối`)}
 const INV=['ipt','iam','zip','idw','dwg','step','stp'];
 function simulate(name){
   $('#welcome').hidden=false;const steps=[[15,'Đang tải lên máy chủ…'],[35,'Đã gửi lệnh chuyển đổi (Model Derivative, SVF2)…'],[60,'Autodesk đang chuyển đổi: 45%'],[85,'Autodesk đang chuyển đổi: 90%'],[100,'Hoàn tất, đang mở mô hình…']];
@@ -347,14 +347,19 @@ function loadFile(file){
   else if(ext==='obj')new THREE.OBJLoader().load(url,o=>adopt(o,file.name,ext),undefined,fail);
   else if(ext==='stl')new THREE.STLLoader().load(url,geo=>{const m=new THREE.Mesh(geo);m.name=file.name.replace(/\.stl$/i,'');const g=new THREE.Group();g.add(m);adopt(g,file.name,ext)},undefined,fail);
   else toast('Định dạng chưa hỗ trợ: .'+ext)}
-['#file','#file2'].forEach(id=>$(id).onchange=e=>{const f=e.target.files[0];if(f)loadFile(f);e.target.value=''});
+function handleFiles(list){const fs=[...list],js=fs.filter(f=>/\.json$/i.test(f.name)),ms=fs.filter(f=>!/\.json$/i.test(f.name));
+  js.forEach(f=>f.text().then(t=>{try{applyMeta(JSON.parse(t));if(PARTS.length&&meshes.length){persistMeta();tree();select(sel);toast('Đã nạp thông tin từ '+f.name)}}catch(x){toast('File JSON không hợp lệ')}}));
+  if(ms[0])loadFile(ms[0])}
+['#file','#file2'].forEach(id=>$(id).onchange=e=>{handleFiles(e.target.files);e.target.value=''});
 $('#sample').onclick=()=>{PARTS=SAMPLE;exploded=false;build();ASM.name='Cụm trục truyền động';ASM.code='TD-01';ASM.designer='MinKuan';$('#sub').textContent='· Trục truyền động TD-01 (mẫu)';$('#welcome').hidden=true;fit();select(null)};
 
 // ---------- THÔNG TIN: nạp / lưu / nhớ trong trình duyệt ----------
 const KEYS=['code','name','material','mass','designer','checker','rev','tol','surf','note'];
 const metaJSON=()=>JSON.stringify({assembly:ASM,parts:PARTS.map(p=>Object.fromEntries(KEYS.map(k=>[k,p[k]])))},null,2);
-function applyMeta(d){(d.parts||d).forEach(m=>{const p=PARTS.find(x=>x.code===m.code)||PARTS.find(x=>x.name===m.name);if(p)KEYS.forEach(k=>{if(m[k]!==undefined)p[k]=m[k]})});
-  if(d.assembly)['designer','date'].forEach(k=>{if(d.assembly[k])ASM[k]=d.assembly[k]})}
+let pending=null;
+function applyMeta(d){if(!PARTS.length||PARTS===SAMPLE&&!meshes.length){pending=d;return}
+  (d.parts||d).forEach(m=>{const p=PARTS.find(x=>x.code===m.code)||PARTS.find(x=>x.name===m.name);if(p)KEYS.forEach(k=>{if(m[k]!==undefined)p[k]=m[k]})});
+  if(d.assembly)['designer','date','name'].forEach(k=>{if(d.assembly[k])ASM[k]=d.assembly[k]})}
 function persistMeta(){try{localStorage.setItem('mkv:'+ASM.code,metaJSON())}catch(e){}}
 function restoreMeta(){try{const t=localStorage.getItem('mkv:'+ASM.code);if(t)applyMeta(JSON.parse(t))}catch(e){}}
 $('#meta').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{applyMeta(JSON.parse(await f.text()));persistMeta();tree();select(sel);toast('Đã nạp thông tin')}catch(err){toast('File JSON không hợp lệ')}e.target.value=''};
@@ -364,8 +369,7 @@ $('#saveMeta').onclick=async()=>{if(!PARTS.length)return toast('Chưa có mô h�
 
 vp.addEventListener('dragover',e=>{e.preventDefault();vp.classList.add('drag')});
 vp.addEventListener('dragleave',()=>vp.classList.remove('drag'));
-vp.addEventListener('drop',e=>{e.preventDefault();vp.classList.remove('drag');
-  [...e.dataTransfer.files].forEach(f=>/\.json$/i.test(f.name)?f.text().then(t=>{try{applyMeta(JSON.parse(t));persistMeta();tree();select(sel)}catch(x){}}):loadFile(f))});
+vp.addEventListener('drop',e=>{e.preventDefault();vp.classList.remove('drag');handleFiles(e.dataTransfer.files)});
 
 resize();
 
