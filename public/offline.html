@@ -121,6 +121,16 @@ input[type=range]{accent-color:#0e0f12}#explode{width:120px}#secPos{width:100px}
 .sheet.vec{padding:4px;cursor:zoom-in}.sheet.vec svg{display:block;width:100%;height:auto}
 .modal{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:20px;background:rgba(14,15,18,.35);backdrop-filter:blur(4px)}
 .modal[hidden]{display:none}
+.shrow{display:flex;gap:8px;margin:10px 0}.shrow input{flex:1;min-width:0;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(127,127,127,.08);color:var(--ink);font:13px ui-monospace,monospace}
+#liveChip{gap:8px}#liveChip i{width:8px;height:8px;border-radius:50%;background:#e5484d;box-shadow:0 0 0 0 rgba(229,72,77,.6);animation:lp 1.6s infinite}@keyframes lp{70%{box-shadow:0 0 0 8px rgba(229,72,77,0)}100%{box-shadow:0 0 0 0 rgba(229,72,77,0)}}
+#livePanel{position:fixed;right:18px;bottom:96px;width:340px;max-height:min(560px,calc(100vh - 200px));z-index:30;display:flex;flex-direction:column;padding:14px;gap:10px}#livePanel[hidden]{display:none}
+#livePanel .lh{display:flex;align-items:center;gap:8px}#livePanel .lh h3{margin:0;font-size:15px;flex:1}#livePeople{display:flex;gap:4px;flex-wrap:wrap}
+.av{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;color:#fff;font:600 12px Inter,sans-serif;flex:none;border:2px solid rgba(255,255,255,.8)}
+#cmtList{flex:1;overflow:auto;display:flex;flex-direction:column;gap:10px;min-height:120px;padding-right:4px}.cmt{display:flex;gap:8px}.cmt>div{flex:1;min-width:0}.cmt p{margin:2px 0 0;white-space:pre-wrap;word-break:break-word}.cmt small{color:var(--mute)}
+.ptag{border:1px solid var(--line);background:rgba(127,127,127,.1);color:var(--ink);border-radius:999px;font-size:11.5px;padding:2px 8px;cursor:pointer;margin-left:4px}
+#cmtForm textarea{width:100%;box-sizing:border-box;resize:none;border-radius:10px;border:1px solid var(--line);background:rgba(127,127,127,.08);color:var(--ink);padding:8px 10px;font:inherit}#cmtPart{font-size:12px;color:var(--mute);margin-bottom:4px}
+.rcur{position:absolute;left:0;top:0;z-index:12;pointer-events:none;display:none;transition:transform .08s linear}.rcur svg{width:18px;height:18px;display:block}.rcur span{position:absolute;left:14px;top:14px;white-space:nowrap;color:#fff;font:600 11.5px Inter,sans-serif;padding:2px 7px;border-radius:6px}
+
 #authModal.locked{background:rgba(14,15,18,.72);backdrop-filter:blur(10px);z-index:60}#authModal.locked #authClose{display:none}
 .authbox .rem{display:flex;align-items:center;gap:8px;margin:10px 0 2px;font-size:13px}.authbox .rem input{width:auto;margin:0}
 #aCap{margin-top:10px;min-height:0}.sso{display:grid;gap:8px;margin:4px 0 12px}.sso .btn{justify-content:center;gap:10px;width:100%}.orline{display:flex;align-items:center;gap:10px;font-size:12px;opacity:.6;margin:4px 0 8px}.orline:before,.orline:after{content:'';flex:1;height:1px;background:currentColor;opacity:.3}.gatebrand{font-size:13px;opacity:.75;margin:-4px 0 10px}
@@ -198,6 +208,7 @@ input[type=range]{accent-color:#0e0f12}#explode{width:120px}#secPos{width:100px}
   <div class="brand"><div class="logo"><svg viewBox="0 0 24 24"><path d="M12 2.8 20 7.4v9.2L12 21.2 4 16.6V7.4z"/><path d="M4 7.4 12 12l8-4.6M12 12v9.2"/></svg></div>
     <h1>MK Model Viewer <span id="sub">Chưa có mô hình</span></h1></div>
   <div class="explore" id="explore" title="Số chi tiết đã xem"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="14" stroke="rgba(14,15,18,.1)"/><circle id="expRing" cx="18" cy="18" r="14" stroke="#13a88a" stroke-dasharray="0 88" stroke-linecap="round"/></svg><span><b id="expN">0/0</b><small>Khám phá</small></span></div>
+  <button class="btn" id="liveChip" hidden title="Phiên trực tiếp"></button>
   <button class="btn" id="libBtn" hidden title="Thư viện mô hình đã lưu"><svg viewBox="0 0 24 24"><path d="M4 5h5v14H4zM10 5h4v14h-4zM15.5 5.5l4-1 3 13.5-4 1z"/></svg>Thư viện</button>
   <button class="btn" id="authBtn" title="Đăng nhập để lưu mô hình"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span id="authTxt">Đăng nhập</span></button>
   <button class="btn icon" id="theme" title="Đổi nền sáng / tối" aria-label="Đổi nền sáng tối"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
@@ -212,7 +223,7 @@ input[type=range]{accent-color:#0e0f12}#explode{width:120px}#secPos{width:100px}
 <div class="main">
   <aside class="glass"><h2>CÂY LẮP RÁP</h2><input id="q" type="search" placeholder="Tìm chi tiết, mã, vật liệu…" aria-label="Tìm chi tiết"><div class="tree" id="tree"></div></aside>
   <div class="vp" id="vp">
-    <div class="hint">Trái: xoay · Phải: dịch · Lăn: zoom · Click: chọn · <b id="ver">v1.9 (07/12 17:00)</b></div>
+    <div class="hint">Trái: xoay · Phải: dịch · Lăn: zoom · Click: chọn · <b id="ver">v2.0 (07/12 17:40)</b></div>
     <div id="mlabel"></div>
     <div id="pins"></div>
     <div id="notePop" class="glass" hidden><textarea id="noteTxt" rows="3" placeholder="Nhập ghi chú… (vd: kiểm tra lại dung sai lỗ Ø25)" aria-label="Nội dung ghi chú"></textarea><div class="acts"><button class="btn" id="noteCancel">Huỷ</button><button class="btn pri" id="noteSave">Lưu ghi chú</button></div></div>
@@ -256,6 +267,12 @@ input[type=range]{accent-color:#0e0f12}#explode{width:120px}#secPos{width:100px}
 <div class="modal" id="libModal" hidden><div class="mbox glass" role="dialog" aria-label="Thư viện mô hình">
   <div class="mhead"><h3>Thư viện mô hình</h3><input id="libQ" type="search" placeholder="Tìm mô hình…" aria-label="Tìm mô hình"><label class="btn"><input type="checkbox" id="autoSave"> Tự lưu khi tải lên</label><button class="btn pri" id="libClose">Đóng</button></div>
   <div id="libUse" class="note"></div><div id="libBody"></div></div></div>
+<div class="modal" id="shareModal" hidden><div class="mbox glass authbox" role="dialog" aria-label="Chia sẻ mô hình">
+  <div class="mhead"><h3>Chia sẻ mô hình</h3><button class="btn" id="shareClose">Đóng</button></div><div id="shareBody"></div></div></div>
+<div id="livePanel" class="glass" hidden><div class="lh"><h3>Thảo luận trực tiếp</h3><button class="btn" id="liveLink" title="Sao chép liên kết">Link</button><button class="btn" id="liveMin" title="Thu gọn">–</button></div>
+  <div id="livePeople"></div><div id="cmtList"></div>
+  <form id="cmtForm"><div id="cmtPart"></div><textarea id="cmtTxt" rows="2" placeholder="Viết bình luận… (Enter để gửi, Shift+Enter xuống dòng)" aria-label="Bình luận"></textarea>
+  <div class="acts"><button class="btn" type="button" id="liveLeave">Rời phiên</button><button class="btn pri" type="submit">Gửi</button></div></form></div>
 <div class="toast" id="toast" role="status"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -347,7 +364,7 @@ let target=0,tween=null,cubeOn=false,seen=new Set(),sim=null,voiceOn=false;
   meshes.forEach(m=>{if(m.userData.dir)m.position.copy(m.userData.home).addScaledVector(m.userData.dir,target)});if(sim)stepSim();
   if(tween){const k=Math.min(1,(performance.now()-tween.t0)/450),e=k<.5?2*k*k:1-(-2*k+2)**2/2;
     cam.position.lerpVectors(tween.from,tween.to,e);if(tween.tf)ctl.target.lerpVectors(tween.tf,tween.tt,e);if(k>=1)tween=null}
-  ctl.update();ren.render(scene,cam);if(cubeOn){drawCube();placeLabel();placePins()}})();
+  ctl.update();ren.render(scene,cam);liveTick();if(cubeOn){drawCube();placeLabel();placePins()}})();
 
 // ---------- CHỌN ----------
 const ray=new THREE.Raycaster(),mv=new THREE.Vector2();let down=null;
@@ -980,7 +997,7 @@ async function unzipAll(zips){const out=[];
       const nm=e.name.split('/').pop(),b=await e.async('arraybuffer');out.push(new File([b],nm,{type:/\.pdf$/i.test(nm)?'application/pdf':/\.json$/i.test(nm)?'application/json':'application/octet-stream'}))}}
     catch(err){toast('Không đọc được '+z.name)}}
   return out}
-async function handleFiles(list,opts={}){if(!opts.fromLib&&!needLogin())return;let all=[...list];const orig=[...list];const zips=all.filter(f=>/\.zip$/i.test(f.name));
+async function handleFiles(list,opts={}){if(!opts.fromLib&&!needLogin())return;if(!opts.fromLib){try{leaveLive();CUR=null}catch(e){}}let all=[...list];const orig=[...list];const zips=all.filter(f=>/\.zip$/i.test(f.name));
   if(zips.length){all=all.filter(f=>!/\.zip$/i.test(f.name)).concat(await unzipAll(zips));
     if(!all.some(f=>/\.(obj|glb|gltf|stl|json)$/i.test(f.name))&&all.some(f=>/\.(ipt|iam|idw)$/i.test(f.name))){
       $('#welcome').hidden=false;$('#wt').textContent='Đây là gói Pack and Go gốc';
@@ -1013,7 +1030,7 @@ function cloudReady(){return !!(CFG.url&&CFG.anonKey&&window.supabase)}
 if(cloudReady()){try{sb=window.supabase.createClient(CFG.url,CFG.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:authStore,storageKey:'mkv-auth'}});
   sb.auth.getSession().then(({data})=>{setUser(data&&data.session&&data.session.user);gate()});
   sb.auth.onAuthStateChange((_e,session)=>{setUser(session&&session.user);if(!sbUser)gate()})}catch(e){sb=null}}
-function setUser(u){sbUser=u||null;$('#authTxt').textContent=sbUser?(sbUser.email||'Tài khoản').split('@')[0]:'Đăng nhập';
+function setUser(u){sbUser=u||null;if(sbUser)setTimeout(liveAfterLogin,0);else try{leaveLive()}catch(e){}$('#authTxt').textContent=sbUser?(sbUser.email||'Tài khoản').split('@')[0]:'Đăng nhập';
   $('#authBtn').classList.toggle('on',!!sbUser);$('#libBtn').hidden=!sbUser}
 const autoSaveOn=()=>{try{return localStorage.getItem('mkv:autosave')!=='0'}catch(e){return true}};
 $('#autoSave').checked=autoSaveOn();$('#autoSave').onchange=e=>{try{localStorage.setItem('mkv:autosave',e.target.checked?'1':'0')}catch(x){}};
@@ -1085,11 +1102,13 @@ function drawLib(){const q=$('#libQ').value.trim().toLowerCase(),L=(LIBCACHE||[]
   $('#libUse').innerHTML=`Đã dùng ${kb(used)} / 1 GB (gói miễn phí) · ${(LIBCACHE||[]).length} mô hình<div class="usebar"><i style="width:${Math.min(100,used/1073741824*100).toFixed(1)}%"></i></div>`;
   $('#libBody').innerHTML=L.length?`<div class="libgrid">${L.map(m=>`<div class="libcard"><b>${esc(m.name)}</b>
     <small>${new Date(m.created_at).toLocaleString('vi-VN')} · ${kb(+m.size||0)}${m.parts?' · '+m.parts+' chi tiết':''}</small>
-    <div class="acts"><button class="btn pri" data-open="${esc(m.id)}">Mở</button><button class="btn" data-dl="${esc(m.id)}">Tải về</button><button class="btn" data-rm="${esc(m.id)}">Xoá</button></div></div>`).join('')}</div>`
+    <div class="acts"><button class="btn pri" data-open="${esc(m.id)}">Mở</button><button class="btn" data-sh="${esc(m.id)}">${m.share_id?'● Đang chia sẻ':'Chia sẻ'}</button><button class="btn" data-dl="${esc(m.id)}">Tải về</button><button class="btn" data-rm="${esc(m.id)}">Xoá</button></div></div>`).join('')}</div>`
     :'<p class="note">Chưa có mô hình nào. Đăng nhập rồi tải gói …_MKViewer.zip lên — mô hình sẽ tự lưu vào đây.</p>'}
 $('#libQ').oninput=drawLib;$('#libBtn').onclick=openLib;$('#libClose').onclick=()=>$('#libModal').hidden=true;
 $('#libBody').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
-  const id=b.dataset.open||b.dataset.dl||b.dataset.rm,m=(LIBCACHE||[]).find(x=>x.id===id);if(!m)return;
+  const id=b.dataset.open||b.dataset.dl||b.dataset.rm||b.dataset.sh,m=(LIBCACHE||[]).find(x=>x.id===id);if(!m)return;
+  if(b.dataset.sh)return shareRow(m);
+  if(b.dataset.open){$('#libModal').hidden=true;return openRow(m)}
   if(b.dataset.rm){if(b.dataset.confirm!=='1'){b.dataset.confirm='1';b.textContent='Bấm lần nữa để xoá';setTimeout(()=>{b.dataset.confirm='';b.textContent='Xoá'},3000);return}
     const a=await sb.storage.from('models').remove([m.path]),d=await sb.from('models').delete().eq('id',m.id);
     if(a.error||d.error)return toast('Xoá lỗi: '+((a.error||d.error).message));LIBCACHE=LIBCACHE.filter(x=>x.id!==m.id);drawLib();return toast('Đã xoá '+m.name)}
@@ -1117,6 +1136,95 @@ $('#saveMeta').onclick=async()=>{if(!PARTS.length)return toast('Chưa có mô h�
 vp.addEventListener('dragover',e=>{e.preventDefault();vp.classList.add('drag')});
 vp.addEventListener('dragleave',()=>vp.classList.remove('drag'));
 vp.addEventListener('drop',e=>{e.preventDefault();vp.classList.remove('drag');handleFiles(e.dataTransfer.files)});
+
+// ---------- CHIA SẺ + LÀM VIỆC TRỰC TIẾP (Supabase Realtime) ----------
+var CUR=null,LIVE=null,CURS=new Map();
+const shareURL=sid=>location.origin+location.pathname+'?share='+sid;
+const myName=()=>{const m=(sbUser&&sbUser.user_metadata)||{};return m.full_name||m.name||m.user_name||((sbUser&&sbUser.email)||'Khách').split('@')[0]};
+const hue=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))%360;return h};
+const colOf=id=>`hsl(${hue(id)} 75% 50%)`;
+try{const q=new URLSearchParams(location.search).get('share');if(q&&/^[0-9a-f-]{36}$/i.test(q)){localStorage.setItem('mkv:pendingShare',q);history.replaceState(null,'',location.pathname)}}catch(e){}
+let liveBoot=false;
+function liveAfterLogin(){if(liveBoot||!sbUser)return;liveBoot=true;let sid=null;try{sid=localStorage.getItem('mkv:pendingShare');localStorage.removeItem('mkv:pendingShare')}catch(e){}
+  if(sid)openShared(sid)}
+async function openShared(sid){toast('Đang mở mô hình được chia sẻ…');
+  const r=await sb.rpc('get_shared_model',{sid});const m=r.data&&r.data[0];
+  if(r.error||!m)return toast(r.error?'Không mở được: '+r.error.message:'Liên kết chia sẻ không còn hiệu lực');
+  await openRow(m)}
+async function openRow(m){const d=await sb.storage.from('models').download(m.path);if(d.error)return toast('Tải lỗi: '+d.error.message);
+  CUR=m;await handleFiles([new File([d.data],m.name+'_MKViewer.zip',{type:'application/zip'})],{fromLib:true});
+  if(m.share_id)joinLive(m.share_id);else leaveLive()}
+// --- hộp chia sẻ ---
+async function shareRow(m){if(!m.share_id){const sid=crypto.randomUUID();const u=await sb.from('models').update({share_id:sid}).eq('id',m.id).select().single();
+    if(u.error)return toast('Chia sẻ lỗi: '+u.error.message+' (đã chạy supabase/share.sql chưa?)');Object.assign(m,u.data)}
+  drawShare(m)}
+function drawShare(m){const B=$('#shareBody');$('#shareModal').hidden=false;
+  if(!m.share_id){B.innerHTML=`<p>Mô hình <b>${esc(m.name)}</b> đang ở chế độ riêng tư.</p><div class="acts"><button class="btn pri" id="shOn">Tạo liên kết chia sẻ</button></div>`;$('#shOn').onclick=()=>shareRow(m);return}
+  const url=shareURL(m.share_id);
+  B.innerHTML=`<p>Gửi liên kết này cho người cùng xem <b>${esc(m.name)}</b>. Người nhận cần đăng nhập; mọi người mở cùng lúc sẽ thấy con trỏ của nhau và bình luận chung.</p>
+    <div class="shrow"><input id="shUrl" readonly value="${esc(url)}" aria-label="Liên kết chia sẻ"><button class="btn pri" id="shCopy">Sao chép</button></div>
+    <div class="acts"><button class="btn" id="shLive">Vào phiên trực tiếp</button><button class="btn" id="shOff">Ngừng chia sẻ</button></div>`;
+  $('#shUrl').onfocus=e=>e.target.select();
+  $('#shCopy').onclick=async()=>{try{await navigator.clipboard.writeText(url);toast('Đã sao chép liên kết')}catch(e){$('#shUrl').select();document.execCommand('copy');toast('Đã sao chép liên kết')}};
+  $('#shLive').onclick=async()=>{$('#shareModal').hidden=true;$('#libModal').hidden=true;if(CUR&&CUR.id===m.id){CUR=m;joinLive(m.share_id)}else await openRow(m)};
+  $('#shOff').onclick=async()=>{const u=await sb.from('models').update({share_id:null}).eq('id',m.id);if(u.error)return toast('Lỗi: '+u.error.message);
+    if(LIVE&&LIVE.sid===m.share_id)leaveLive();m.share_id=null;drawShare(m);drawLib();toast('Đã ngừng chia sẻ — liên kết cũ không mở được nữa')}}
+$('#shareClose').onclick=()=>$('#shareModal').hidden=true;
+// --- phiên trực tiếp ---
+function joinLive(sid){if(LIVE&&LIVE.sid===sid)return showLive(true);leaveLive();
+  const ch=sb.channel('mkv-share-'+sid,{config:{presence:{key:sbUser.id},broadcast:{self:false}}});
+  LIVE={sid,ch,people:{},comments:[],owner:CUR&&CUR.user_id===sbUser.id};
+  ch.on('presence',{event:'sync'},()=>{const st=ch.presenceState();LIVE.people={};Object.keys(st).forEach(k=>LIVE.people[k]=st[k][0]);
+      [...CURS.keys()].forEach(k=>{if(!LIVE.people[k]){CURS.get(k).el.remove();CURS.delete(k)}});drawPeople()})
+    .on('broadcast',{event:'cur'},({payload:p})=>moveCur(p))
+    .on('broadcast',{event:'cmt'},({payload:c})=>{if(!LIVE.comments.some(x=>x.id===c.id)){LIVE.comments.push(c);drawCmts(true)}})
+    .on('broadcast',{event:'cmtdel'},({payload:p})=>{LIVE.comments=LIVE.comments.filter(x=>x.id!==p.id);drawCmts()})
+    .subscribe(async s=>{if(s==='SUBSCRIBED'){await ch.track({name:myName(),color:colOf(sbUser.id),at:Date.now()});toast('Đã vào phiên trực tiếp')}
+      else if(s==='CHANNEL_ERROR'||s==='TIMED_OUT')toast('Không kết nối được phiên trực tiếp')});
+  loadCmts();showLive(true);$('#liveChip').hidden=false}
+function leaveLive(){if(!LIVE)return;try{sb.removeChannel(LIVE.ch)}catch(e){}LIVE=null;CURS.forEach(c=>c.el.remove());CURS.clear();showLive(false);$('#liveChip').hidden=true}
+function showLive(on){$('#livePanel').hidden=!on}
+function drawPeople(){const P=Object.entries(LIVE.people);
+  $('#liveChip').innerHTML=`<i></i>Trực tiếp · ${P.length}`;
+  $('#livePeople').innerHTML=P.map(([k,p])=>`<span class="av" style="background:${esc(p.color)}" title="${esc(p.name)}${k===sbUser.id?' (bạn)':''}">${esc((p.name||'?')[0].toUpperCase())}</span>`).join('')}
+// con trỏ: gửi điểm 3D đang trỏ trên mô hình (~15 lần/giây)
+let lastSend=0;
+ren.domElement.addEventListener('pointermove',e=>{if(!LIVE)return;const now=performance.now();if(now-lastSend<66)return;lastSend=now;
+  const r=ren.domElement.getBoundingClientRect(),v=new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
+  ray.setFromCamera(v,cam);const h=ray.intersectObjects(meshes.filter(m=>m.visible),false)[0];
+  LIVE.ch.send({type:'broadcast',event:'cur',payload:{id:sbUser.id,name:myName(),color:colOf(sbUser.id),p:h?h.point.toArray().map(x=>+x.toFixed(2)):null,part:h?h.object.userData.part.name:''}})});
+ren.domElement.addEventListener('pointerleave',()=>{if(LIVE)LIVE.ch.send({type:'broadcast',event:'cur',payload:{id:sbUser.id,p:null}})});
+function moveCur(p){let c=CURS.get(p.id);
+  if(!c){const el=document.createElement('div');el.className='rcur';vp.appendChild(el);c={el};CURS.set(p.id,c)}
+  if(p.name)c.el.innerHTML=`<svg viewBox="0 0 16 16"><path d="M1 1l5.5 14 2-6 6-2z" fill="${esc(p.color)}" stroke="#fff" stroke-width="1.2"/></svg><span style="background:${esc(p.color)}">${esc(p.name)}${p.part?' · '+esc(p.part):''}</span>`;
+  c.p=p.p?new THREE.Vector3(...p.p):null;c.t=performance.now()}
+const _pv=new THREE.Vector3();
+function liveTick(){if(!CURS||!CURS.size)return;const w=vp.clientWidth,h=vp.clientHeight,now=performance.now();
+  CURS.forEach(c=>{if(!c.p||now-c.t>8000){c.el.style.display='none';return}_pv.copy(c.p).project(cam);
+    if(_pv.z>1){c.el.style.display='none';return}c.el.style.display='block';c.el.style.transform=`translate(${(_pv.x+1)/2*w}px,${(1-_pv.y)/2*h}px)`})}
+// bình luận
+async function loadCmts(){const sid=LIVE.sid;const r=await sb.from('comments').select('*').eq('share_id',sid).order('created_at');
+  if(!LIVE||LIVE.sid!==sid)return;if(r.error){$('#cmtList').innerHTML='<p class="note">Lỗi bình luận: '+esc(r.error.message)+'</p>';return}LIVE.comments=r.data||[];drawCmts(true)}
+function drawCmts(scroll){const L=$('#cmtList');
+  L.innerHTML=LIVE.comments.length?LIVE.comments.map(c=>`<div class="cmt"><span class="av" style="background:${colOf(c.user_id)}">${esc((c.author||'?')[0].toUpperCase())}</span><div>
+    <b>${esc(c.author||'')}</b> <small>${new Date(c.created_at).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})} ${new Date(c.created_at).toLocaleDateString('vi-VN')}</small>
+    ${c.part?`<button class="ptag" data-part="${esc(c.part)}">⌖ ${esc(c.part)}</button>`:''}<p>${esc(c.body)}</p>
+    ${c.user_id===sbUser.id||LIVE.owner?`<button class="linkbtn" data-del="${esc(c.id)}">Xoá</button>`:''}</div></div>`).join('')
+    :'<p class="note">Chưa có bình luận. Chọn một chi tiết rồi viết để gắn bình luận vào chi tiết đó.</p>';
+  if(scroll)L.scrollTop=L.scrollHeight}
+$('#cmtList').addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.part){const p=PARTS.find(x=>x.name===t.dataset.part);if(p){select(p);zoomTo(p)}return}
+  if(t.dataset.del){const id=t.dataset.del,r=await sb.from('comments').delete().eq('id',id);if(r.error)return toast('Xoá lỗi: '+r.error.message);
+    LIVE.comments=LIVE.comments.filter(x=>x.id!==id);drawCmts();LIVE.ch.send({type:'broadcast',event:'cmtdel',payload:{id}})}});
+function cmtCtx(){$('#cmtPart').textContent=sel?'Gắn vào: '+sel.name:'Bình luận chung (chọn chi tiết để gắn vào)'}
+$('#cmtForm').onsubmit=async e=>{e.preventDefault();if(!LIVE)return;const tx=$('#cmtTxt'),body=tx.value.trim();if(!body)return;
+  const r=await sb.from('comments').insert({share_id:LIVE.sid,body,author:myName(),part:sel?sel.name:null}).select().single();
+  if(r.error)return toast('Gửi lỗi: '+r.error.message);tx.value='';LIVE.comments.push(r.data);drawCmts(true);LIVE.ch.send({type:'broadcast',event:'cmt',payload:r.data})};
+$('#cmtTxt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#cmtForm').requestSubmit()}});
+$('#cmtTxt').addEventListener('focus',cmtCtx);setInterval(()=>{if(LIVE&&!$('#livePanel').hidden)cmtCtx()},800);
+$('#liveChip').onclick=()=>showLive($('#livePanel').hidden);$('#liveMin').onclick=()=>showLive(false);
+$('#liveLeave').onclick=()=>{leaveLive();toast('Đã rời phiên trực tiếp')};
+$('#liveLink').onclick=async()=>{if(!LIVE)return;try{await navigator.clipboard.writeText(shareURL(LIVE.sid));toast('Đã sao chép liên kết chia sẻ')}catch(e){toast(shareURL(LIVE.sid))}};
 
 resize();
 
