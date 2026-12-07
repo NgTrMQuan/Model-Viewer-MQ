@@ -110,8 +110,25 @@ input[type=range]{accent-color:#0e0f12}#explode{width:120px}#secPos{width:100px}
 .vp.drag .drop{display:grid}
 .toast{position:fixed;left:50%;bottom:92px;transform:translate(-50%,8px);background:#0e0f12;color:#fff;padding:9px 16px;border-radius:12px;font-size:13.5px;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;z-index:9;box-shadow:0 10px 30px -10px rgba(0,0,0,.5)}
 .toast.on{opacity:1;transform:translate(-50%,0)}
+/* khám phá, chip, modal, mô phỏng */
+.explore{display:flex;align-items:center;gap:8px;padding:4px 10px 4px 4px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.8)}
+.explore svg{width:32px;height:32px;transform:rotate(-90deg)}.explore circle{fill:none;stroke-width:4}
+.explore b{display:block;font:600 13px/1.1 'Inter Tight';font-variant-numeric:tabular-nums}.explore small{font-size:11px;color:var(--mute)}
+.btn.icon{width:40px;padding:0;justify-content:center}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 4px}
+.chip{border:1px solid var(--line);background:rgba(255,255,255,.85);border-radius:20px;padding:6px 11px;font-size:12.5px;cursor:pointer;min-height:34px}
+.chip:hover{background:#fff;border-color:rgba(17,17,17,.2)}.chip.on{background:#0e0f12;color:#fff;border-color:#0e0f12}
+.sheet.vec{padding:4px;cursor:zoom-in}.sheet.vec svg{display:block;width:100%;height:auto}
+.modal{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:20px;background:rgba(14,15,18,.35);backdrop-filter:blur(4px)}
+.modal[hidden]{display:none}
+.mbox{width:min(1180px,100%);max-height:calc(100vh - 40px);overflow:auto;padding:20px 22px;background:rgba(255,255,255,.94)}
+.mhead{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}.mhead h3{font:600 22px/1.1 'Inter Tight';margin:0 auto 0 0}
+.mbox table{font-size:13px}.mbox tfoot td{font-weight:600;border-top:2px solid #0e0f12}
+.matsum{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 14px}.matsum span{border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:12.5px;background:#fff}
+.bigsvg svg{width:100%;height:auto;background:#fff;border-radius:10px;border:1px solid var(--line)}
+#simCap{position:absolute;z-index:5;left:50%;top:86px;transform:translateX(-50%);padding:8px 16px;font-weight:600;display:none;white-space:nowrap}
 /* màn hình hẹp */
-@media(max-width:1180px){.info{width:320px}#cube{right:346px}#home{right:482px}aside{width:240px}.hint{display:none}}
+@media(max-width:1180px){.explore small{display:none}.info{width:320px}#cube{right:346px}#home{right:482px}aside{width:240px}.hint{display:none}}
 @media(max-width:900px){
   body{overflow:auto}.app{height:auto}
   header{position:relative;left:auto;right:auto;top:auto;margin:10px}
@@ -126,6 +143,9 @@ input[type=range]{accent-color:#0e0f12}#explode{width:120px}#secPos{width:100px}
 <header class="glass">
   <div class="brand"><div class="logo"><svg viewBox="0 0 24 24"><path d="M12 2.8 20 7.4v9.2L12 21.2 4 16.6V7.4z"/><path d="M4 7.4 12 12l8-4.6M12 12v9.2"/></svg></div>
     <h1>MK Model Viewer <span id="sub">Chưa có mô hình</span></h1></div>
+  <div class="explore" id="explore" title="Số chi tiết đã xem"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="14" stroke="rgba(14,15,18,.1)"/><circle id="expRing" cx="18" cy="18" r="14" stroke="#13a88a" stroke-dasharray="0 88" stroke-linecap="round"/></svg><span><b id="expN">0/0</b><small>Khám phá</small></span></div>
+  <button class="btn icon" id="voice" title="Thuyết minh bằng giọng nói khi chọn chi tiết" aria-label="Thuyết minh"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" opacity=".5" id="voiceWaves"/></svg></button>
+  <button class="btn" id="bomBtn" title="Bảng kê vật tư đầy đủ"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM9 8h6M9 12h6M9 16h4"/></svg>BOM</button>
   <select class="btn" id="unit" title="Đơn vị trong file mô hình"><option value="auto">Đơn vị: tự động</option><option value="mm">mm</option><option value="m">m</option><option value="in">inch</option></select>
   <input id="meta" type="file" accept=".json" hidden><button id="saveMeta" hidden></button>
   <button class="btn" id="shot" title="Chụp ảnh khung nhìn (PNG)"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Chụp ảnh</button>
@@ -135,8 +155,9 @@ input[type=range]{accent-color:#0e0f12}#explode{width:120px}#secPos{width:100px}
 <div class="main">
   <aside class="glass"><h2>CÂY LẮP RÁP</h2><input id="q" type="search" placeholder="Tìm chi tiết, mã, vật liệu…" aria-label="Tìm chi tiết"><div class="tree" id="tree"></div></aside>
   <div class="vp" id="vp">
-    <div class="hint">Trái: xoay · Phải: dịch · Lăn: zoom · Click: chọn · <b id="ver">v1.1 (07/12 15:20)</b></div>
+    <div class="hint">Trái: xoay · Phải: dịch · Lăn: zoom · Click: chọn · <b id="ver">v1.2 (07/12 16:00)</b></div>
     <div id="mlabel"></div>
+    <div id="simCap" class="glass"></div>
     <canvas id="cube" title="Bấm mặt / cạnh / góc để đổi hướng nhìn, kéo để xoay"></canvas>
     <button class="btn glass" id="home" title="Hướng nhìn mặc định (Home)" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7M6 10v10h12V10"/></svg></button>
     <div class="tools glass">
@@ -147,6 +168,9 @@ input[type=range]{accent-color:#0e0f12}#explode{width:120px}#secPos{width:100px}
       <button class="btn" id="wire" title="Khung dây"><svg viewBox="0 0 24 24"><path d="M12 3 20 7.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5 12 12l8-4.5M12 12v9M8 5.3l8 4.5M16 5.3 8 9.8" opacity=".6"/></svg><span class="lbl">Khung dây</span></button>
       <button class="btn" id="measure" title="Bấm 2 điểm trên mô hình để đo khoảng cách"><svg viewBox="0 0 24 24"><path d="M3 16 16 3l5 5L8 21z"/><path d="M7 12l2 2M10 9l2 2M13 6l2 2"/></svg><span class="lbl">Đo</span></button>
       <label class="btn rng" title="Mặt cắt"><svg viewBox="0 0 24 24"><path d="M4 7 12 3l8 4v10l-8 4-8-4z" opacity=".55"/><path d="M2 12h20"/></svg><span class="lbl">Mặt cắt</span><select id="secAx" aria-label="Trục mặt cắt"><option value="">Tắt</option><option value="x">X</option><option value="y">Y</option><option value="z">Z</option></select><input type="range" id="secPos" min="0" max="1" step="0.005" value="0.5" aria-label="Vị trí mặt cắt"></label>
+      <span class="sep"></span>
+      <button class="btn" id="assemble" title="Mô phỏng lắp ráp từng chi tiết"><svg viewBox="0 0 24 24"><path d="M4 14h7v6H4zM13 4h7v6h-7z"/><path d="M14 17h6M17 14v6M7 10V6h4" opacity=".7"/></svg><span class="lbl">Lắp ráp</span></button>
+      <button class="btn" id="tour" title="Trình diễn: xoay tự động"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg><span class="lbl">Trình diễn</span></button>
       <span class="sep"></span>
       <select class="btn" id="cmode" title="Cách tô màu"><option value="part">Màu: chi tiết</option><option value="mat">Màu: vật liệu</option></select>
       <select class="btn" id="up" title="Trục hướng lên của mô hình"><option value="y">Trục đứng Y</option><option value="z">Trục đứng Z</option></select>
@@ -164,6 +188,8 @@ input[type=range]{accent-color:#0e0f12}#explode{width:120px}#secPos{width:100px}
   <section class="info glass" id="info"><div class="empty">Chọn một chi tiết để xem thông tin kỹ thuật.</div></section>
 </div>
 </div>
+<div class="modal" id="bomModal" hidden><div class="mbox glass" role="dialog" aria-label="Bảng kê vật tư"><div class="mhead"><h3>Bảng kê vật tư (BOM)</h3><button class="btn" id="bomCsv">Tải CSV (Excel)</button><button class="btn pri" id="bomClose">Đóng</button></div><div id="bomBody"></div></div></div>
+<div class="modal" id="drwModal" hidden><div class="mbox glass" role="dialog" aria-label="Bản vẽ chi tiết"><div class="mhead"><h3 id="drwTitle">Bản vẽ</h3><button class="btn" id="drwSvg">Tải SVG</button><button class="btn" id="drwPrint">In A3</button><button class="btn pri" id="drwClose">Đóng</button></div><div class="bigsvg" id="drwBody"></div></div></div>
 <div class="toast" id="toast" role="status"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -243,12 +269,12 @@ function build(){
 }
 function resize(){const w=vp.clientWidth,h=vp.clientHeight;ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
 const ro=new ResizeObserver(resize);ro.observe(vp);
-let target=0,tween=null,cubeOn=false;
+let target=0,tween=null,cubeOn=false,seen=new Set(),sim=null,voiceOn=false;
 (function loop(){requestAnimationFrame(loop);
   const t=+exploded;target+=(t-target)*.12;
-  meshes.forEach(m=>{if(m.userData.dir)m.position.copy(m.userData.home).addScaledVector(m.userData.dir,target)});
+  meshes.forEach(m=>{if(m.userData.dir)m.position.copy(m.userData.home).addScaledVector(m.userData.dir,target)});if(sim)stepSim();
   if(tween){const k=Math.min(1,(performance.now()-tween.t0)/450),e=k<.5?2*k*k:1-(-2*k+2)**2/2;
-    cam.position.lerpVectors(tween.from,tween.to,e);if(k>=1)tween=null}
+    cam.position.lerpVectors(tween.from,tween.to,e);if(tween.tf)ctl.target.lerpVectors(tween.tf,tween.tt,e);if(k>=1)tween=null}
   ctl.update();ren.render(scene,cam);if(cubeOn){drawCube();placeLabel()}})();
 
 // ---------- CHỌN ----------
@@ -265,8 +291,8 @@ function select(p){
   meshes.forEach(m=>{const on=p&&m.userData.part===p;m.material.emissive=new THREE.Color(on?0x222222:0x000000);
     m.visible=!m.userData.part.hidden&&(!isolated||!p||on);m.material.transparent=!!p&&!on&&!isolated;m.material.opacity=p&&!on?.12:1;const ed=m.children.find(c=>c.isLineSegments);if(ed)ed.material.opacity=p&&!on?.15:.9});
   document.querySelectorAll('.tree button').forEach(b=>b.classList.toggle('on',p&&b.dataset.id===p.id));
-  info(p)}
-function tree(){applyColors();
+  info(p);if(p){seen.add(p.id);updExplore();if(voiceOn)speak(p)}}
+function tree(){applyColors();updExplore();
   $('#tree').innerHTML=`<button data-id=""><b>${esc(ASM.code)}</b>&nbsp;${esc(ASM.name)}</button>`+
    PARTS.map(p=>`<button data-id="${esc(p.id)}" class="${p.hidden?'off':''}"><i style="background:#${(+p.color||0).toString(16).padStart(6,'0')}"></i>${esc(p.name)}${drawFor(p.code).length?'<span class="bv">Bản vẽ</span>':''}<small>×${esc(p.qty)}</small><span class="eye" data-eye="${esc(p.id)}" title="Ẩn / hiện">${p.hidden?'◌':'●'}</span></button>`).join('');filterTree()}
 function filterTree(){const q=$('#q').value.trim().toLowerCase();document.querySelectorAll('#tree button[data-id]').forEach(b=>{if(!b.dataset.id)return;const p=PARTS.find(x=>x.id===b.dataset.id);b.style.display=q&&!(p&&[p.name,p.code,p.partNumber,p.material].join(' ').toLowerCase().includes(q))?'none':''})}
@@ -304,13 +330,18 @@ function info(p){
    <p class="note">Bản vẽ tổng được tự sinh từ mô hình: 3 hình chiếu, hình trục đo, bảng kê và khung tên. Có bản vẽ gốc (.pdf / .dwg) thì kéo vào trang cùng mô hình.</p>`;
    $('#pdfAsm').onclick=pdfAssembly;bindDraw();return}
   $('#info').innerHTML=`<h2>Chi tiết đã chọn</h2><h3>${esc(p.name)}</h3><div class="code">${esc(p.partNumber||p.code)}${p.rev?' · Rev '+esc(p.rev):''}</div>
+  <div class="chips"><button class="chip${isolated?' on':''}" id="cIso">Cô lập</button><button class="chip" id="cZoom">Phóng tới</button><button class="chip" id="cMat">Cùng vật liệu</button><button class="chip" id="cSpeak">Nghe thuyết minh</button></div>
   <dl><dt>Vật liệu</dt><dd>${esc(p.material)}</dd><dt>Khối lượng</dt><dd>${esc(p.mass)}</dd><dt>Người thiết kế</dt><dd>${esc(p.designer)}</dd><dt>Người kiểm tra</dt><dd>${esc(p.checker)}</dd><dt>Số lượng</dt><dd>${esc(p.qty)}</dd><dt>Nhám bề mặt</dt><dd>${esc(p.surf)}</dd></dl>
   <h2>Dung sai &amp; lắp ghép (Tolerances &amp; fits)</h2>
   <table><tr><th>Bề mặt / yếu tố</th><th>Dung sai</th><th>TC</th></tr>${(p.tol||[]).map(r=>`<tr><td>${esc(r[0])}</td><td class="n">${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</table>
-  <h2>Bản vẽ (Drawing)</h2>${drawHTML(p.code,p.partNumber)}${p.shape?`<div class="sheet">${svgSheet(p)}</div>`:viewsHTML(p)}
+  <h2>Bản vẽ chi tiết (tự sinh)</h2><div class="sheet vec" id="vecBox" title="Bấm để phóng to">${vecSheet(p)}</div>
+  <div class="acts"><button class="btn" id="vSvg">Tải SVG</button><button class="btn" id="vA3">In A3</button></div>
+  ${drawFor(p.code,p.partNumber).length?'<h2>Bản vẽ gốc từ Inventor</h2>'+drawHTML(p.code,p.partNumber):''}
   <p class="note">${esc(p.note)}</p>
   <div class="acts"><button class="btn" id="edit">Sửa thông tin</button><button class="btn pri" id="pdfOne">Xuất bản vẽ PDF</button></div>`;
-  $('#pdfOne').onclick=()=>pdf([p]);$('#edit').onclick=()=>editForm(p);bindDraw()}
+  $('#pdfOne').onclick=()=>pdf([p]);$('#edit').onclick=()=>editForm(p);bindDraw();
+  $('#cIso').onclick=()=>{$('#iso').click()};$('#cZoom').onclick=()=>zoomTo(p);$('#cMat').onclick=()=>sameMat(p);$('#cSpeak').onclick=()=>speak(p,true);
+  $('#vSvg').onclick=()=>dlSvg(p);$('#vA3').onclick=()=>printA3(p);$('#vecBox').onclick=()=>openDrw(p)}
 const kg=v=>{const m=String(v||'').replace(',','.').match(/[\d.]+/);return m?parseFloat(m[0])*(/\bg\b/.test(v)&&!/kg/.test(v)?.001:1):0};
 function asmStats(){
   const mass=PARTS.reduce((a,p)=>a+kg(p.mass)*(+p.qty||1),0),mats=[...new Set(PARTS.map(p=>p.material).filter(Boolean))];
@@ -412,6 +443,126 @@ function applyColors(){const mode=$('#cmode').value;
 $('#cmode').onchange=()=>{try{localStorage.setItem('mkv:cmode',$('#cmode').value)}catch(e){}tree();select(sel)};
 try{const v=localStorage.getItem('mkv:cmode');if(v)$('#cmode').value=v}catch(e){}
 
+// ---------- KHÁM PHÁ ----------
+function updExplore(){const n=PARTS.length,k=[...seen].filter(id=>PARTS.some(p=>p.id===id)).length;
+  $('#expN').textContent=k+'/'+n;$('#expRing').setAttribute('stroke-dasharray',(n?88*k/n:0)+' 88');
+  if(n&&k===n&&!updExplore.done){updExplore.done=true;toast('Đã khám phá toàn bộ '+n+' chi tiết')}if(k<n)updExplore.done=false}
+
+// ---------- THUYẾT MINH GIỌNG NÓI ----------
+try{voiceOn=localStorage.getItem('mkv:voice')==='1'}catch(e){}
+function setVoiceUI(){$('#voice').classList.toggle('on',voiceOn)}setVoiceUI();
+$('#voice').onclick=()=>{voiceOn=!voiceOn;try{localStorage.setItem('mkv:voice',voiceOn?'1':'0')}catch(e){}setVoiceUI();
+  if(!voiceOn&&window.speechSynthesis)speechSynthesis.cancel();toast(voiceOn?'Bật thuyết minh: bấm chi tiết để nghe':'Tắt thuyết minh')};
+function speak(p,force){if(!window.speechSynthesis)return force&&toast('Trình duyệt không hỗ trợ đọc giọng nói');
+  const t=[p.name,p.material&&('Vật liệu '+p.material),p.mass&&('Khối lượng '+p.mass.replace('kg','ki lô gam')),
+    (+p.qty>1)&&('Số lượng '+p.qty),(p.tol||[]).length&&('Có '+p.tol.length+' yêu cầu dung sai'),p.note].filter(Boolean).join('. ');
+  speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='vi-VN';
+  const v=speechSynthesis.getVoices().find(v=>/^vi/i.test(v.lang));if(v)u.voice=v;u.rate=1.02;speechSynthesis.speak(u)}
+
+// ---------- PHÓNG TỚI / CÙNG VẬT LIỆU ----------
+function partBox(p){const b=new THREE.Box3();meshes.filter(m=>m.userData.part===p).forEach(m=>b.expandByObject(m));return b}
+function zoomTo(p){const b=partBox(p);if(b.isEmpty())return;const c=b.getCenter(new THREE.Vector3()),r=b.getSize(new THREE.Vector3()).length()||1;
+  const d=cam.position.clone().sub(ctl.target).normalize();tween={t0:performance.now(),from:cam.position.clone(),to:c.clone().add(d.multiplyScalar(r*1.6)),tf:ctl.target.clone(),tt:c}}
+function sameMat(p){const key=(p.material||'').trim().toLowerCase();if(!key)return toast('Chi tiết này chưa có vật liệu');
+  let n=0;meshes.forEach(m=>{const on=(m.userData.part.material||'').trim().toLowerCase()===key;if(on)n++;
+    m.material.emissive=new THREE.Color(on?0x1d4f43:0);m.material.transparent=!on;m.material.opacity=on?1:.12});
+  const names=[...new Set(PARTS.filter(q=>(q.material||'').trim().toLowerCase()===key).map(q=>q.name))];
+  toast(names.length+' chi tiết dùng '+p.material)}
+
+// ---------- MÔ PHỎNG LẮP RÁP ----------
+function stopSim(){if(!sim)return;sim=null;$('#simCap').style.display='none';$('#assemble').classList.remove('on');meshes.forEach(m=>{if(m.userData.home)m.position.copy(m.userData.home)});select(sel)}
+$('#assemble').onclick=()=>{if(sim)return stopSim();if(!meshes.length)return toast('Chưa có mô hình');
+  exploded=0;target=0;$('#explode').value=0;isolated=false;$('#iso').classList.remove('on');
+  const R=new THREE.Box3().setFromObject(root).getSize(new THREE.Vector3()).length()||100;
+  meshes.forEach(m=>{m.material.transparent=false;m.material.opacity=1;m.material.emissive=new THREE.Color(0);
+    const par=m.parent,w=new THREE.Vector3();m.getWorldPosition(w);
+    const lift=par.worldToLocal(w.clone().add(new THREE.Vector3(0,R*.7,0))).sub(par.worldToLocal(w.clone()));
+    m.userData.simOff=(m.userData.dir||new THREE.Vector3()).clone().multiplyScalar(2.2).add(lift);
+    m.userData.simK=Math.max(0,PARTS.indexOf(m.userData.part))});
+  sim={t0:performance.now(),n:PARTS.length};$('#assemble').classList.add('on');$('#simCap').style.display='block'};
+function stepSim(){const e=(performance.now()-sim.t0)/1000,STEP=.75,DUR=.9;let cur=null;
+  meshes.forEach(m=>{const k=m.userData.simK,t=Math.min(1,Math.max(0,(e-k*STEP)/DUR));
+    m.visible=t>0&&!m.userData.part.hidden;const q=1-Math.pow(1-t,3);
+    if(m.userData.home)m.position.copy(m.userData.home).addScaledVector(m.userData.simOff,1-q);
+    if(t>0&&t<1)cur=m.userData.part});
+  const done=Math.min(sim.n,Math.floor(e/STEP)+1);
+  $('#simCap').textContent=`Lắp ráp ${done}/${sim.n}`+(cur?' · '+cur.name:'');
+  if(e>(sim.n-1)*STEP+DUR+.6){toast('Hoàn tất lắp ráp');stopSim()}}
+
+// ---------- TRÌNH DIỄN ----------
+$('#tour').onclick=()=>{ctl.autoRotate=!ctl.autoRotate;ctl.autoRotateSpeed=1.6;$('#tour').classList.toggle('on',ctl.autoRotate)};
+
+// ---------- BOM ĐẦY ĐỦ ----------
+function bomRows(){return PARTS.map((p,i)=>({i:i+1,code:p.partNumber||p.code,name:p.name,mat:p.material||'',unit:kg(p.mass),qty:+p.qty||1}))}
+function openBom(){if(!PARTS.length)return toast('Chưa có mô hình');const R=bomRows(),tot=R.reduce((a,r)=>a+r.unit*r.qty,0);
+  const by={};R.forEach(r=>{const k=r.mat||'(chưa có vật liệu)';by[k]=(by[k]||0)+r.unit*r.qty});
+  $('#bomBody').innerHTML=`<div class="matsum">${Object.entries(by).map(([k,v])=>`<span><b>${esc(k)}</b> · ${v.toFixed(3)} kg</span>`).join('')}</div>
+   <div class="scroll"><table><thead><tr><th class="n">STT</th><th>Mã</th><th>Tên chi tiết</th><th>Vật liệu</th><th class="n">KL đơn (kg)</th><th class="n">SL</th><th class="n">KL tổng (kg)</th></tr></thead>
+   <tbody>${R.map(r=>`<tr><td class="n">${r.i}</td><td>${esc(r.code)}</td><td>${esc(r.name)}</td><td>${esc(r.mat||'—')}</td><td class="n">${r.unit?r.unit.toFixed(3):'—'}</td><td class="n">${r.qty}</td><td class="n">${r.unit?(r.unit*r.qty).toFixed(3):'—'}</td></tr>`).join('')}</tbody>
+   <tfoot><tr><td></td><td colspan="4">Tổng cộng ${esc(ASM.name||ASM.code)}</td><td class="n">${R.reduce((a,r)=>a+r.qty,0)}</td><td class="n">${tot.toFixed(3)}</td></tr></tfoot></table></div>`;
+  $('#bomModal').hidden=false}
+$('#bomBtn').onclick=openBom;$('#bomClose').onclick=()=>$('#bomModal').hidden=true;
+$('#bomCsv').onclick=()=>{const q=v=>'"'+String(v).replace(/"/g,'""')+'"',R=bomRows();
+  const csv='﻿'+['STT,Mã,Tên chi tiết,Vật liệu,KL đơn (kg),SL,KL tổng (kg)'].concat(R.map(r=>[r.i,q(r.code),q(r.name),q(r.mat),r.unit.toFixed(3),r.qty,(r.unit*r.qty).toFixed(3)].join(','))).join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=(ASM.code||'BOM')+'_BOM.csv';a.click()};
+document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.hidden=true}));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.modal').forEach(m=>m.hidden=true)});
+
+// ---------- BẢN VẼ VECTOR A3 (TCVN, góc chiếu thứ nhất) ----------
+const STD=[10,5,2,1,.5,.2,.1,.05,.02,.01,.005];
+// Kề cạnh của lưới tam giác (gộp đỉnh trùng vị trí) để tìm đường bao theo hướng nhìn
+function edgeAdj(g){const pos=g.attributes.position,idx=g.index,n=idx?idx.count:pos.count,key=new Map(),pts=[],nrm=[],em=new Map(),edges=[];
+  const vid=i=>{const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i),k=Math.round(x*1e3)+','+Math.round(y*1e3)+','+Math.round(z*1e3);
+    let id=key.get(k);if(id===undefined){id=pts.length;key.set(k,id);pts.push(new THREE.Vector3(x,y,z))}return id};
+  const a=new THREE.Vector3(),b=new THREE.Vector3();
+  for(let t=0;t+2<n;t+=3){const I=[0,1,2].map(o=>vid(idx?idx.getX(t+o):t+o));if(I[0]===I[1]||I[1]===I[2]||I[0]===I[2])continue;
+    a.subVectors(pts[I[1]],pts[I[0]]);b.subVectors(pts[I[2]],pts[I[0]]);const f=nrm.length;nrm.push(a.clone().cross(b).normalize());
+    for(const [u,v] of [[I[0],I[1]],[I[1],I[2]],[I[2],I[0]]]){const k=u<v?u+'_'+v:v+'_'+u,e=em.get(k);
+      if(e===undefined){em.set(k,edges.length);edges.push([u,v,f,-1])}else if(edges[e][3]<0)edges[e][3]=f}}
+  return {pts,nrm,edges}}
+function vecSheet(p){
+  const ms=meshes.filter(m=>m.userData.part===p);if(!ms.length)return '';
+  // Cạnh sắc (feature edges) + đường bao (silhouette) riêng cho từng hướng chiếu
+  const P=[],SV={f:[],t:[],s:[]};const DIRS={f:new THREE.Vector3(0,0,1),t:new THREE.Vector3(0,1,0),s:new THREE.Vector3(-1,0,0)};
+  ms.forEach(m=>{m.updateWorldMatrix(true,false);const eg=m.userData.edges||(m.userData.edges=new THREE.EdgesGeometry(m.geometry,25)),a=eg.attributes.position,v=new THREE.Vector3();
+    for(let i=0;i<a.count;i++){v.fromBufferAttribute(a,i).applyMatrix4(m.matrixWorld);P.push(v.x,v.y,v.z)}
+    const adj=m.userData.adj||(m.userData.adj=edgeAdj(m.geometry)),nm=new THREE.Matrix3().getNormalMatrix(m.matrixWorld);
+    const W=adj.pts.map(q=>q.clone().applyMatrix4(m.matrixWorld)),N=adj.nrm.map(q=>q.clone().applyMatrix3(nm));
+    for(const k in DIRS){const d=DIRS[k],out=SV[k];adj.edges.forEach(([i,j,f1,f2])=>{
+      const s1=N[f1].dot(d),s2=f2<0?-s1:N[f2].dot(d);if((s1>1e-6)!==(s2>1e-6)){const A=W[i],B=W[j];out.push(A.x,A.y,A.z,B.x,B.y,B.z)}})}});
+  let mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];const ALL=P.concat(SV.f,SV.t,SV.s);for(let i=0;i<ALL.length;i+=3)for(let k=0;k<3;k++){mn[k]=Math.min(mn[k],ALL[i+k]);mx[k]=Math.max(mx[k],ALL[i+k])}
+  if(false)for(let i=0;i<P.length;i+=3)for(let k=0;k<3;k++){mn[k]=Math.min(mn[k],P[i+k]);mx[k]=Math.max(mx[k],P[i+k])}
+  const dx=mx[0]-mn[0]||1,dy=mx[1]-mn[1]||1,dz=mx[2]-mn[2]||1,G=24;
+  let s=Math.min((380-G-40)/(dx+dz),(205-G-30)/(dy+dz));const sc=STD.find(v=>v<=s)||s;s=sc;
+  const W=(dx+dz)*s+G,H=(dy+dz)*s+G,ox=20+(380-W)/2+8,oy=26;
+  const fx=x=>ox+(x-mn[0])*s,fy=y=>oy+(mx[1]-y)*s,sx=z=>ox+dx*s+G+(z-mn[2])*s,ty=z=>oy+dy*s+G+(z-mn[2])*s;
+  const seg=(f)=>{let d='';for(let i=0;i<P.length;i+=6){const a=f(P[i],P[i+1],P[i+2]),b=f(P[i+3],P[i+4],P[i+5]);d+=`M${a[0].toFixed(2)} ${a[1].toFixed(2)}L${b[0].toFixed(2)} ${b[1].toFixed(2)}`}return d};
+  const segOf=(arr,f)=>{let d='';for(let i=0;i<arr.length;i+=6){const a=f(arr[i],arr[i+1],arr[i+2]),b=f(arr[i+3],arr[i+4],arr[i+5]);d+=`M${a[0].toFixed(2)} ${a[1].toFixed(2)}L${b[0].toFixed(2)} ${b[1].toFixed(2)}`}return d};
+  const F=(x,y)=>[fx(x),fy(y)],S=(x,y,z)=>[sx(z),fy(y)],Tp=(x,y,z)=>[fx(x),ty(z)];
+  const front=seg(F)+segOf(SV.f,F),side=seg(S)+segOf(SV.s,S),top=seg(Tp)+segOf(SV.t,Tp);
+  const n=v=>(Math.round(v*10)/10).toString().replace('.',',');
+  const dimH=(x1,x2,y,t)=>`<path d="M${x1} ${y-3}V${y+1.5}M${x2} ${y-3}V${y+1.5}M${x1} ${y}H${x2}" class="d"/><path d="M${x1} ${y}l2.2 -.8v1.6zM${x2} ${y}l-2.2 -.8v1.6z" class="a"/><text x="${(x1+x2)/2}" y="${y-1.4}" text-anchor="middle">${t}</text>`;
+  const dimV=(y1,y2,x,t)=>`<path d="M${x-1.5} ${y1}H${x+3}M${x-1.5} ${y2}H${x+3}M${x} ${y1}V${y2}" class="d"/><path d="M${x} ${y1}l-.8 2.2h1.6zM${x} ${y2}l-.8 -2.2h1.6z" class="a"/><text transform="translate(${x-1.4} ${(y1+y2)/2}) rotate(-90)" text-anchor="middle">${t}</text>`;
+  const scTxt=sc>=1?`${n(sc)}:1`:`1:${n(1/sc)}`;
+  const tb=(x,y,w,h,l,v)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" class="f"/><text x="${x+1.5}" y="${y+3.2}" class="l">${l}</text><text x="${x+1.5}" y="${y+h-2}" class="v">${esc(v||'—')}</text>`;
+  const T=[[230,250,90,14,'TÊN CHI TIẾT',p.name],[320,250,90,14,'MÃ / PART NUMBER',(p.partNumber||p.code)+(p.rev?' · Rev '+p.rev:'')],
+    [230,264,60,11,'VẬT LIỆU',p.material],[290,264,40,11,'KHỐI LƯỢNG',p.mass],[330,264,40,11,'TỶ LỆ',scTxt],[370,264,40,11,'SỐ LƯỢNG',String(p.qty||1)],
+    [230,275,60,12,'THIẾT KẾ',p.designer],[290,275,40,12,'KIỂM TRA',p.checker],[330,275,40,12,'NGÀY',ASM.date],[370,275,40,12,'CỤM',ASM.code]];
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 297" font-family="Inter,Arial,sans-serif">
+  <style>.g{fill:none;stroke:#111;stroke-width:.28;stroke-linecap:round}.d{fill:none;stroke:#2f5bd3;stroke-width:.18}.a{fill:#2f5bd3}text{font-size:3.2px;fill:#2f5bd3}.f{fill:none;stroke:#111;stroke-width:.35}.l{font-size:2.1px;fill:#6b6f78}.v{font-size:3.3px;fill:#111;font-weight:600}.c{font-size:3px;fill:#111}</style>
+  <rect width="420" height="297" fill="#fff"/><rect x="5" y="5" width="410" height="287" class="f"/><rect x="20" y="10" width="390" height="277" class="f" style="stroke-width:.6"/>
+  <path class="g" d="${front}"/><path class="g" d="${side}"/><path class="g" d="${top}"/>
+  ${dimH(fx(mn[0]),fx(mx[0]),oy-6,n(dx))}${dimV(fy(mx[1]),fy(mn[1]),fx(mn[0])-6,n(dy))}${dimH(sx(mn[2]),sx(mx[2]),oy-6,n(dz))}${dimV(ty(mn[2]),ty(mx[2]),fx(mn[0])-6,n(dz))}
+  <text class="c" x="${fx(mn[0])}" y="${fy(mn[1])+6}">HÌNH CHIẾU ĐỨNG</text><text class="c" x="${sx(mn[2])}" y="${fy(mn[1])+6}">HÌNH CHIẾU CẠNH</text><text class="c" x="${fx(mn[0])}" y="${ty(mx[2])+6}">HÌNH CHIẾU BẰNG</text>
+  <g>${T.map(r=>tb(...r)).join('')}</g><text x="232" y="246" class="l">MK Model Viewer · Kích thước bao (mm) · Góc chiếu thứ nhất (TCVN / ISO E)</text></svg>`}
+function svgFile(p){return '<?xml version="1.0" encoding="UTF-8"?>\n'+vecSheet(p)}
+function dlSvg(p){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([svgFile(p)],{type:'image/svg+xml'}));a.download=(p.partNumber||p.code||'ban-ve').replace(/[\\/:*?"<>|]+/g,'_')+'.svg';a.click()}
+function printA3(p){const w=window.open('','_blank');if(!w)return toast('Trình duyệt chặn cửa sổ in — hãy cho phép pop-up');
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(p.name)}</title><style>@page{size:A3 landscape;margin:0}html,body{margin:0}svg{width:420mm;height:297mm;display:block}</style></head><body>${vecSheet(p)}<script>onload=()=>setTimeout(()=>print(),300)<\/script></body></html>`);w.document.close()}
+let drwPart=null;
+function openDrw(p){drwPart=p;$('#drwTitle').textContent='Bản vẽ · '+p.name;$('#drwBody').innerHTML=vecSheet(p);$('#drwModal').hidden=false}
+$('#drwClose').onclick=()=>$('#drwModal').hidden=true;$('#drwSvg').onclick=()=>drwPart&&dlSvg(drwPart);$('#drwPrint').onclick=()=>drwPart&&printA3(drwPart);
+
 // ---------- ĐO KHOẢNG CÁCH ----------
 let measuring=false,mPts=[];const mGroup=new THREE.Group();scene.add(mGroup);
 function clearMeasure(){mGroup.clear();mPts=[];$('#mlabel').style.display='none'}
@@ -510,7 +661,7 @@ function fit(){if(!meshes.length)return;const b=new THREE.Box3().setFromObject(r
   dl.position.set(c.x+r*.6,c.y+r*1.4,c.z+r*.8);dl.target.position.copy(c);const sc=dl.shadow.camera;sc.left=sc.bottom=-r;sc.right=sc.top=r;sc.near=r*.05;sc.far=r*4;sc.updateProjectionMatrix()}
 $('#fit').onclick=fit;
 $('#explode').oninput=e=>{exploded=+e.target.value};
-$('#iso').onclick=e=>{isolated=!isolated;e.currentTarget.classList.toggle('on',isolated);select(sel)};
+$('#iso').onclick=()=>{isolated=!isolated;$('#iso').classList.toggle('on',isolated);select(sel)};
 let wire=false;$('#wire').onclick=e=>{wire=!wire;e.currentTarget.classList.toggle('on',wire);meshes.forEach(m=>m.material.wireframe=wire)};
 
 // ---------- TẢI MÔ HÌNH CỦA NGƯỜI DÙNG ----------
@@ -518,7 +669,7 @@ const PAL=[0x2f5bd3,0x13a88a,0xf0563f,0xf3a712,0x7c5cff,0x0ea5c6,0xe8467c,0x5f7d
 const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)};
 const UNIT={mm:1,m:1000,in:25.4};
 function blank(key,i){return {id:key+'#'+i,code:key,name:key,material:'',mass:'',designer:'',checker:'',rev:'',qty:0,color:PAL[i%PAL.length],tol:[],surf:'',note:''}}
-function adopt(obj,fname,ext){snapCache.clear();
+function adopt(obj,fname,ext){snapCache.clear();seen.clear();stopSim();
   root.clear();meshes=[];PARTS=[];sel=null;exploded=false;
   let u=$('#unit').value;if(u==='auto')u=(ext==='glb'||ext==='gltf')?'m':'mm';
   const wrap=new THREE.Group();wrap.name='wrap';wrap.scale.setScalar(UNIT[u]);wrap.add(obj);root.add(wrap);applyUp();
@@ -575,7 +726,7 @@ async function handleFiles(list){let all=[...list];const zips=all.filter(f=>/\.z
   js.forEach(f=>f.text().then(t=>{try{applyMeta(JSON.parse(t));if(PARTS.length&&meshes.length){persistMeta();tree();select(sel);toast('Đã nạp thông tin từ '+f.name)}}catch(x){toast('File JSON không hợp lệ')}}));
   if(ms[0])loadFile(ms[0])}
 ['#file','#file2'].forEach(id=>$(id).onchange=e=>{handleFiles(e.target.files);e.target.value=''});
-$('#sample').onclick=()=>{snapCache.clear();PARTS=SAMPLE;exploded=0;$('#explode').value=0;build();ASM.name='Cụm trục truyền động';ASM.code='TD-01';ASM.designer='MinKuan';$('#sub').textContent='Trục truyền động TD-01 · mẫu';$('#welcome').hidden=true;fit();select(null)};
+$('#sample').onclick=()=>{snapCache.clear();seen.clear();stopSim();PARTS=SAMPLE;exploded=0;$('#explode').value=0;build();ASM.name='Cụm trục truyền động';ASM.code='TD-01';ASM.designer='MinKuan';$('#sub').textContent='Trục truyền động TD-01 · mẫu';$('#welcome').hidden=true;fit();select(null)};
 
 // ---------- THÔNG TIN: nạp / lưu / nhớ trong trình duyệt ----------
 const KEYS=['code','partNumber','name','material','mass','designer','checker','rev','tol','surf','note'];

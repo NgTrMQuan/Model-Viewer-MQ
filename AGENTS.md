@@ -6,6 +6,10 @@ Web viewer (giống Autodesk Viewer) chuyên xem mô hình từ Autodesk Invento
 2. Click vào từng chi tiết → hiện thông tin: mã, tên, vật liệu, khối lượng, người thiết kế/kiểm tra, revision, dung sai & lắp ghép, nhám bề mặt, bản vẽ 2D.
 3. Xuất bản vẽ ra PDF (từng chi tiết hoặc cả bộ).
 
+## v1.2 — tính năng kiểu BIM cho cơ khí (tham khảo brasserie-hon-thom-project)
+- Bản vẽ vector A3 tự sinh cho từng chi tiết: 3 hình chiếu góc chiếu thứ nhất (TCVN/ISO E), cạnh sắc + đường bao (silhouette) theo hướng chiếu, kích thước bao, tỷ lệ chuẩn, khung tên; In A3 / tải SVG / phóng to.
+- Mô phỏng lắp ráp (thứ tự BOM), Trình diễn (auto-rotate), BOM đầy đủ + tổng KL theo vật liệu + CSV, thuyết minh giọng nói (speechSynthesis vi-VN), Phóng tới, Cùng vật liệu, bộ đếm Khám phá x/N.
+
 ## GitHub Pages
 - `docs/index.html` = bản sao của `public/offline.html` (link APS thay bằng link repo). Sửa offline.html thì chép sang docs/.
 
