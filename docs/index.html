@@ -147,6 +147,19 @@ input[type=range]{accent-color:#0e0f12}#explode{width:120px}#secPos{width:100px}
 #snap b{display:grid;place-items:center;width:22px;height:22px;border-radius:6px;background:#fff;border:2px solid #e63946;color:#e63946;font:700 13px/1 Inter;box-shadow:0 4px 10px -4px rgba(0,0,0,.4)}
 #snap.s-center b{border-radius:50%;border-color:#2f5bd3;color:#2f5bd3}#snap.s-mid b{border-color:#13a88a;color:#13a88a}#snap.s-face b{width:12px;height:12px;border-width:2px;transform:translate(5px,5px)}
 #snap span{background:#0e0f12;color:#fff;font-size:11.5px;padding:3px 7px;border-radius:7px;white-space:nowrap;font-variant-numeric:tabular-nums}
+/* đăng nhập & thư viện */
+.authbox{width:min(440px,100%)}.authbox label{display:block;font-size:12.5px;color:var(--mute);margin:12px 0 4px}
+.authbox input[type=email],.authbox input[type=password]{width:100%;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:#0e0f12}
+.authbox .acts .btn{flex:1;justify-content:center}.authmsg{margin-top:10px;font-size:13px;min-height:18px}.authmsg.err{color:#e5484d}.authmsg.ok{color:#13a88a}
+.linkbtn{border:0;background:none;color:var(--ink);text-decoration:underline;cursor:pointer;font-size:13px;padding:8px 0;min-height:36px}
+#libQ{font-size:16px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;min-width:200px;background:rgba(255,255,255,.9)}
+.libgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:10px}
+.libcard{border:1px solid var(--line);border-radius:14px;padding:12px;background:rgba(255,255,255,.8);display:flex;flex-direction:column;gap:8px}
+.libcard b{font:600 15px/1.25 'Inter Tight';overflow-wrap:anywhere}.libcard small{color:var(--mute);font-size:12px}
+.libcard .acts{margin-top:auto}.libcard .acts .btn{min-height:36px;padding:0 10px;font-size:13px}
+.usebar{height:6px;border-radius:4px;background:rgba(14,15,18,.08);overflow:hidden;margin:6px 0 2px;max-width:360px}.usebar i{display:block;height:100%;background:#13a88a}
+#authTxt{max-width:150px;overflow:hidden;text-overflow:ellipsis}
+[data-theme=dark] .libcard{background:rgba(255,255,255,.05)}[data-theme=dark] #libQ{background:rgba(255,255,255,.06);color:var(--ink)}
 /* nền tối */
 :root[data-theme=dark]{color-scheme:dark;--bg:#0d1016;--glass:rgba(22,26,34,.72);--line:rgba(255,255,255,.09);--ink:#eef1f6;--mute:#9aa3b2;--sh:0 1px 0 rgba(255,255,255,.04) inset,0 16px 44px -14px rgba(0,0,0,.7)}
 [data-theme=dark] body{background:var(--bg)}
@@ -182,6 +195,8 @@ input[type=range]{accent-color:#0e0f12}#explode{width:120px}#secPos{width:100px}
   <div class="brand"><div class="logo"><svg viewBox="0 0 24 24"><path d="M12 2.8 20 7.4v9.2L12 21.2 4 16.6V7.4z"/><path d="M4 7.4 12 12l8-4.6M12 12v9.2"/></svg></div>
     <h1>MK Model Viewer <span id="sub">Chưa có mô hình</span></h1></div>
   <div class="explore" id="explore" title="Số chi tiết đã xem"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="14" stroke="rgba(14,15,18,.1)"/><circle id="expRing" cx="18" cy="18" r="14" stroke="#13a88a" stroke-dasharray="0 88" stroke-linecap="round"/></svg><span><b id="expN">0/0</b><small>Khám phá</small></span></div>
+  <button class="btn" id="libBtn" hidden title="Thư viện mô hình đã lưu"><svg viewBox="0 0 24 24"><path d="M4 5h5v14H4zM10 5h4v14h-4zM15.5 5.5l4-1 3 13.5-4 1z"/></svg>Thư viện</button>
+  <button class="btn" id="authBtn" title="Đăng nhập để lưu mô hình"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span id="authTxt">Đăng nhập</span></button>
   <button class="btn icon" id="theme" title="Đổi nền sáng / tối" aria-label="Đổi nền sáng tối"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
   <button class="btn icon" id="voice" title="Thuyết minh bằng giọng nói khi chọn chi tiết" aria-label="Thuyết minh"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" opacity=".5" id="voiceWaves"/></svg></button>
   <button class="btn" id="bomBtn" title="Bảng kê vật tư đầy đủ"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM9 8h6M9 12h6M9 16h4"/></svg>BOM</button>
@@ -194,7 +209,7 @@ input[type=range]{accent-color:#0e0f12}#explode{width:120px}#secPos{width:100px}
 <div class="main">
   <aside class="glass"><h2>CÂY LẮP RÁP</h2><input id="q" type="search" placeholder="Tìm chi tiết, mã, vật liệu…" aria-label="Tìm chi tiết"><div class="tree" id="tree"></div></aside>
   <div class="vp" id="vp">
-    <div class="hint">Trái: xoay · Phải: dịch · Lăn: zoom · Click: chọn · <b id="ver">v1.5.3 (07/12 18:45)</b></div>
+    <div class="hint">Trái: xoay · Phải: dịch · Lăn: zoom · Click: chọn · <b id="ver">v1.6 (07/12 19:30)</b></div>
     <div id="mlabel"></div>
     <div id="pins"></div>
     <div id="notePop" class="glass" hidden><textarea id="noteTxt" rows="3" placeholder="Nhập ghi chú… (vd: kiểm tra lại dung sai lỗ Ø25)" aria-label="Nội dung ghi chú"></textarea><div class="acts"><button class="btn" id="noteCancel">Huỷ</button><button class="btn pri" id="noteSave">Lưu ghi chú</button></div></div>
@@ -232,6 +247,12 @@ input[type=range]{accent-color:#0e0f12}#explode{width:120px}#secPos{width:100px}
 </div>
 <div class="modal" id="bomModal" hidden><div class="mbox glass" role="dialog" aria-label="Bảng kê vật tư"><div class="mhead"><h3>Bảng kê vật tư (BOM)</h3><button class="btn" id="bomCsv">Tải CSV (Excel)</button><button class="btn pri" id="bomClose">Đóng</button></div><div id="bomBody"></div></div></div>
 <div class="modal" id="drwModal" hidden><div class="mbox glass" role="dialog" aria-label="Bản vẽ chi tiết"><div class="mhead"><h3 id="drwTitle">Bản vẽ</h3><button class="btn" id="drwSvg">Tải SVG</button><button class="btn" id="drwPrint">In A3</button><button class="btn pri" id="drwClose">Đóng</button></div><div class="bigsvg" id="drwBody"></div></div></div>
+<div class="modal" id="authModal" hidden><div class="mbox glass authbox" role="dialog" aria-label="Đăng nhập">
+  <div class="mhead"><h3 id="authTitle">Đăng nhập</h3><button class="btn" id="authClose">Đóng</button></div>
+  <div id="authBody"></div></div></div>
+<div class="modal" id="libModal" hidden><div class="mbox glass" role="dialog" aria-label="Thư viện mô hình">
+  <div class="mhead"><h3>Thư viện mô hình</h3><input id="libQ" type="search" placeholder="Tìm mô hình…" aria-label="Tìm mô hình"><label class="btn"><input type="checkbox" id="autoSave"> Tự lưu khi tải lên</label><button class="btn pri" id="libClose">Đóng</button></div>
+  <div id="libUse" class="note"></div><div id="libBody"></div></div></div>
 <div class="toast" id="toast" role="status"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -242,6 +263,12 @@ input[type=range]{accent-color:#0e0f12}#explode{width:120px}#secPos{width:100px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/environments/RoomEnvironment.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+/* CẤU HÌNH ĐĂNG NHẬP & THƯ VIỆN (Supabase). Điền Project URL và anon public key (Settings › API).
+   anon key là khoá công khai, an toàn khi đặt trong trang vì dữ liệu được bảo vệ bằng Row Level Security (supabase/setup.sql). */
+window.MKV_CLOUD={url:'',anonKey:''};
+</script>
 <script>
 {
 // ---------- DỮ LIỆU MẪU (sau này thay bằng JSON xuất từ iProperties Inventor) ----------
@@ -950,7 +977,7 @@ async function unzipAll(zips){const out=[];
       const nm=e.name.split('/').pop(),b=await e.async('arraybuffer');out.push(new File([b],nm,{type:/\.pdf$/i.test(nm)?'application/pdf':/\.json$/i.test(nm)?'application/json':'application/octet-stream'}))}}
     catch(err){toast('Không đọc được '+z.name)}}
   return out}
-async function handleFiles(list){let all=[...list];const zips=all.filter(f=>/\.zip$/i.test(f.name));
+async function handleFiles(list,opts={}){let all=[...list];const orig=[...list];const zips=all.filter(f=>/\.zip$/i.test(f.name));
   if(zips.length){all=all.filter(f=>!/\.zip$/i.test(f.name)).concat(await unzipAll(zips));
     if(!all.some(f=>/\.(obj|glb|gltf|stl|json)$/i.test(f.name))&&all.some(f=>/\.(ipt|iam|idw)$/i.test(f.name))){
       $('#welcome').hidden=false;$('#wt').textContent='Đây là gói Pack and Go gốc';
@@ -960,9 +987,93 @@ async function handleFiles(list){let all=[...list];const zips=all.filter(f=>/\.z
     DRAW.push({name:f.name,ext,base,url:URL.createObjectURL(f)});toast('Đã thêm bản vẽ '+f.name)});
   if(!ms.length&&all.some(f=>DR.test(f.name))){tree();info(sel)}
   js.forEach(f=>f.text().then(t=>{try{applyMeta(JSON.parse(t));if(PARTS.length&&meshes.length){persistMeta();tree();select(sel);toast('Đã nạp thông tin từ '+f.name)}}catch(x){toast('File JSON không hợp lệ')}}));
-  if(ms[0])loadFile(ms[0])}
+  if(ms[0])loadFile(ms[0]);
+  if(!opts.fromLib&&ms.length&&cloudReady()&&sbUser&&autoSaveOn())saveToLib(orig,ms[0].name)}
 ['#file','#file2'].forEach(id=>$(id).onchange=e=>{handleFiles(e.target.files);e.target.value=''});
 $('#sample').onclick=()=>{snapCache.clear();seen.clear();stopSim();setTimeout(loadNotes,0);PARTS=SAMPLE;exploded=0;$('#explode').value=0;build();ASM.name='Cụm trục truyền động';ASM.code='TD-01';ASM.designer='MinKuan';$('#sub').textContent='Trục truyền động TD-01 · mẫu';$('#welcome').hidden=true;fit();select(null)};
+
+// ---------- ĐĂNG NHẬP & THƯ VIỆN MÔ HÌNH (Supabase) ----------
+const CFG=window.MKV_CLOUD||{};let sb=null,sbUser=null;
+function cloudReady(){return !!(CFG.url&&CFG.anonKey&&window.supabase)}
+if(cloudReady()){try{sb=window.supabase.createClient(CFG.url,CFG.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+  sb.auth.getSession().then(({data})=>setUser(data&&data.session&&data.session.user));
+  sb.auth.onAuthStateChange((_e,session)=>setUser(session&&session.user))}catch(e){sb=null}}
+function setUser(u){sbUser=u||null;$('#authTxt').textContent=sbUser?(sbUser.email||'Tài khoản').split('@')[0]:'Đăng nhập';
+  $('#authBtn').classList.toggle('on',!!sbUser);$('#libBtn').hidden=!sbUser}
+const autoSaveOn=()=>{try{return localStorage.getItem('mkv:autosave')!=='0'}catch(e){return true}};
+$('#autoSave').checked=autoSaveOn();$('#autoSave').onchange=e=>{try{localStorage.setItem('mkv:autosave',e.target.checked?'1':'0')}catch(x){}};
+$('#authBtn').onclick=()=>{renderAuth(sbUser?'me':'in');$('#authModal').hidden=false};
+$('#authClose').onclick=()=>$('#authModal').hidden=true;
+function renderAuth(mode){const B=$('#authBody'),T=$('#authTitle');
+  if(!cloudReady()){T.textContent='Chưa cấu hình đăng nhập';
+    B.innerHTML=`<p>Tính năng đăng nhập và thư viện cần một dự án <b>Supabase</b> (miễn phí). Quản trị viên trang làm 1 lần:</p>
+    <ol class="note"><li>Tạo dự án tại supabase.com.</li><li>SQL Editor › chạy file <code>supabase/setup.sql</code> trong mã nguồn.</li>
+    <li>Settings › API: chép <b>Project URL</b> và <b>anon public key</b> vào <code>window.MKV_CLOUD</code> trong trang.</li>
+    <li>Authentication › URL Configuration: đặt <b>Site URL</b> là địa chỉ trang này.</li></ol>`;return}
+  if(mode==='me'){T.textContent='Tài khoản';
+    B.innerHTML=`<p>Đang đăng nhập: <b>${esc(sbUser.email||'')}</b></p><div class="acts"><button class="btn" id="aLib">Mở thư viện</button><button class="btn pri" id="aOut">Đăng xuất</button></div>`;
+    $('#aLib').onclick=()=>{$('#authModal').hidden=true;openLib()};
+    $('#aOut').onclick=async()=>{await sb.auth.signOut();setUser(null);$('#authModal').hidden=true;toast('Đã đăng xuất')};return}
+  const up=mode==='up',fg=mode==='forgot';T.textContent=up?'Tạo tài khoản':fg?'Quên mật khẩu':'Đăng nhập';
+  B.innerHTML=`<form id="aForm" novalidate><label for="aEmail">Email</label><input id="aEmail" type="email" autocomplete="email" required>
+    ${fg?'':`<label for="aPass">Mật khẩu${up?' (tối thiểu 6 ký tự)':''}</label><input id="aPass" type="password" autocomplete="${up?'new-password':'current-password'}" minlength="6" required>`}
+    <div class="acts"><button class="btn pri" type="submit">${up?'Đăng ký':fg?'Gửi email đặt lại':'Đăng nhập'}</button></div>
+    <div class="authmsg" id="aMsg" role="status"></div></form>
+    <div>${mode!=='in'?'<button class="linkbtn" data-m="in">Đã có tài khoản? Đăng nhập</button>':'<button class="linkbtn" data-m="up">Chưa có tài khoản? Đăng ký</button> · <button class="linkbtn" data-m="forgot">Quên mật khẩu</button>'}</div>`;
+  B.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>renderAuth(b.dataset.m));
+  $('#aEmail').focus();
+  $('#aForm').onsubmit=async e=>{e.preventDefault();const em=$('#aEmail').value.trim(),pw=fg?'':$('#aPass').value,msg=$('#aMsg');
+    const say=(t,ok)=>{msg.textContent=t;msg.className='authmsg '+(ok?'ok':'err')};
+    if(!/^\S+@\S+\.\S+$/.test(em))return say('Email không hợp lệ');if(!fg&&pw.length<6)return say('Mật khẩu tối thiểu 6 ký tự');
+    say('Đang xử lý…',true);
+    try{let r;
+      if(up)r=await sb.auth.signUp({email:em,password:pw,options:{emailRedirectTo:location.origin+location.pathname}});
+      else if(fg)r=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});
+      else r=await sb.auth.signInWithPassword({email:em,password:pw});
+      if(r.error)return say(viErr(r.error.message));
+      if(up&&!(r.data&&r.data.session))return say('Đã tạo tài khoản. Mở email để xác nhận, rồi đăng nhập.',true);
+      if(fg)return say('Đã gửi email đặt lại mật khẩu.',true);
+      setUser(r.data.user||(r.data.session&&r.data.session.user));$('#authModal').hidden=true;toast('Xin chào '+em.split('@')[0]);
+    }catch(err){say('Không kết nối được máy chủ: '+err.message)}}}
+function viErr(m){m=String(m||'');if(/Invalid login/i.test(m))return 'Sai email hoặc mật khẩu';if(/not confirmed/i.test(m))return 'Email chưa được xác nhận — kiểm tra hộp thư';
+  if(/already registered|already exists/i.test(m))return 'Email này đã có tài khoản';if(/rate limit/i.test(m))return 'Thao tác quá nhanh, thử lại sau ít phút';return m}
+// --- lưu / mở / xoá mô hình ---
+const ascii=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').replace(/[^\w.-]+/g,'_').slice(0,80);
+async function saveToLib(files,label){try{
+    let blob,name;const z=files.find(f=>/\.zip$/i.test(f.name));
+    if(z&&files.length===1){blob=z;name=z.name}
+    else{const zip=new JSZip();for(const f of files)zip.file(f.name,f);blob=await zip.generateAsync({type:'blob'});name=(label||'mo-hinh').replace(/\.[^.]+$/,'')+'_MKViewer.zip'}
+    if(blob.size>50*1024*1024)return toast('Gói lớn hơn 50 MB — vượt giới hạn gói Supabase miễn phí, chưa lưu');
+    const path=`${sbUser.id}/${Date.now()}_${ascii(name)}`;
+    const up=await sb.storage.from('models').upload(path,blob,{contentType:'application/zip',upsert:false});if(up.error)throw up.error;
+    const ins=await sb.from('models').insert({name:name.replace(/_MKViewer\.zip$/i,'').replace(/\.zip$/i,''),path,size:blob.size,parts:null}).select().single();
+    if(ins.error)throw ins.error;LIBCACHE=null;toast('Đã lưu vào thư viện: '+ins.data.name);
+    setTimeout(()=>{if(PARTS.length)sb.from('models').update({parts:PARTS.length}).eq('id',ins.data.id)},4000);
+  }catch(e){toast('Lưu thư viện lỗi: '+(e.message||e))}}
+let LIBCACHE=null;
+const kb=n=>n>1048576?(n/1048576).toFixed(1).replace('.',',')+' MB':Math.max(1,Math.round(n/1024))+' KB';
+async function openLib(){if(!sbUser)return renderAuth('in');$('#libModal').hidden=false;$('#libBody').innerHTML='<p class="note">Đang tải danh sách…</p>';
+  const r=await sb.from('models').select('*').order('created_at',{ascending:false});
+  if(r.error){$('#libBody').innerHTML='<p class="note">Lỗi: '+esc(r.error.message)+'</p>';return}LIBCACHE=r.data||[];drawLib()}
+function drawLib(){const q=$('#libQ').value.trim().toLowerCase(),L=(LIBCACHE||[]).filter(m=>!q||m.name.toLowerCase().includes(q));
+  const used=(LIBCACHE||[]).reduce((a,m)=>a+(+m.size||0),0);
+  $('#libUse').innerHTML=`Đã dùng ${kb(used)} / 1 GB (gói miễn phí) · ${(LIBCACHE||[]).length} mô hình<div class="usebar"><i style="width:${Math.min(100,used/1073741824*100).toFixed(1)}%"></i></div>`;
+  $('#libBody').innerHTML=L.length?`<div class="libgrid">${L.map(m=>`<div class="libcard"><b>${esc(m.name)}</b>
+    <small>${new Date(m.created_at).toLocaleString('vi-VN')} · ${kb(+m.size||0)}${m.parts?' · '+m.parts+' chi tiết':''}</small>
+    <div class="acts"><button class="btn pri" data-open="${esc(m.id)}">Mở</button><button class="btn" data-dl="${esc(m.id)}">Tải về</button><button class="btn" data-rm="${esc(m.id)}">Xoá</button></div></div>`).join('')}</div>`
+    :'<p class="note">Chưa có mô hình nào. Đăng nhập rồi tải gói …_MKViewer.zip lên — mô hình sẽ tự lưu vào đây.</p>'}
+$('#libQ').oninput=drawLib;$('#libBtn').onclick=openLib;$('#libClose').onclick=()=>$('#libModal').hidden=true;
+$('#libBody').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+  const id=b.dataset.open||b.dataset.dl||b.dataset.rm,m=(LIBCACHE||[]).find(x=>x.id===id);if(!m)return;
+  if(b.dataset.rm){if(b.dataset.confirm!=='1'){b.dataset.confirm='1';b.textContent='Bấm lần nữa để xoá';setTimeout(()=>{b.dataset.confirm='';b.textContent='Xoá'},3000);return}
+    const a=await sb.storage.from('models').remove([m.path]),d=await sb.from('models').delete().eq('id',m.id);
+    if(a.error||d.error)return toast('Xoá lỗi: '+((a.error||d.error).message));LIBCACHE=LIBCACHE.filter(x=>x.id!==m.id);drawLib();return toast('Đã xoá '+m.name)}
+  b.disabled=true;const t=b.textContent;b.textContent='Đang tải…';
+  const r=await sb.storage.from('models').download(m.path);b.disabled=false;b.textContent=t;
+  if(r.error)return toast('Tải lỗi: '+r.error.message);
+  const file=new File([r.data],m.name+'_MKViewer.zip',{type:'application/zip'});
+  if(b.dataset.dl){const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click();return}
+  $('#libModal').hidden=true;handleFiles([file],{fromLib:true})});
 
 // ---------- THÔNG TIN: nạp / lưu / nhớ trong trình duyệt ----------
 const KEYS=['code','partNumber','name','material','mass','designer','checker','rev','tol','surf','note'];

@@ -5,7 +5,7 @@
 | Mục | Giá trị |
 |---|---|
 | Chủ dự án | MinKuan (NgTrMQuan) |
-| Phiên bản hiện tại | **v1.5.3** (07/12/2026) |
+| Phiên bản hiện tại | **v1.6** (07/12/2026) |
 | Mã nguồn | https://github.com/NgTrMQuan/Model-Viewer-MQ (nhánh `main`) |
 | Trang dùng ngay | https://ngtrmquan.github.io/Model-Viewer-MQ/ |
 | Nền tảng | Trình duyệt (Three.js r128) + add-in Inventor (C# .NET 8) + máy chủ Node.js tuỳ chọn (APS) |
@@ -49,6 +49,12 @@ Inventor (.iam/.ipt/.idw, Pack and Go)
 - **Ghi chú (markup)**: ghim đánh số lên chi tiết, lưu theo cụm trong trình duyệt, xuất `.json`.
 - **Mô phỏng lắp ráp có logic** (assembly-by-disassembly: tháo dần chi tiết nhỏ còn đường rút thông thoáng, giữ liên kết với chi tiết nền; hướng lắp = hướng rút: từ trên xuống / dọc trục / trái–phải–trước–sau), **Trình diễn** (xoay tự động), **Chụp ảnh PNG**.
 - **Thuyết minh giọng nói** tiếng Việt khi chọn chi tiết; bộ đếm **Khám phá x/N**.
+
+### Tài khoản & thư viện (v1.6, cần cấu hình Supabase)
+- Đăng ký / đăng nhập bằng email + mật khẩu, quên mật khẩu, đăng xuất (Supabase Auth).
+- **Thư viện mô hình**: gói tải lên được tự lưu (tuỳ chọn) vào kho riêng của từng tài khoản; mở lại, tải về, xoá; hiện dung lượng đã dùng / 1 GB.
+- Bảo mật bằng Row Level Security: mỗi người chỉ thấy file của mình (`supabase/setup.sql`). Giới hạn gói Free: 50 MB/file, 1 GB tổng.
+- Cấu hình: `window.MKV_CLOUD={url,anonKey}` trong `public/offline.html` và `docs/index.html`.
 
 ### Thông tin & tài liệu
 - Thẻ chi tiết: mã (Part Number), Rev, vật liệu, khối lượng, người thiết kế/kiểm tra, số lượng, nhám, bảng dung sai & lắp ghép.
@@ -147,6 +153,13 @@ Tự build: cài **.NET 8 SDK** → `CAI_DAT.bat`. Build trên Linux/CI cần in
 - Trên máy: `CHAY_VIEWER.bat` → http://localhost:8080/offline.html.
 - Kiểm tra phiên bản: góc dưới-trái vùng 3D (vd **v1.4**). GitHub Pages cache tới 10 phút → dùng `?v=<commit>` hoặc Ctrl+Shift+R.
 
+### Đăng nhập & thư viện (Supabase, làm 1 lần)
+1. Tạo dự án miễn phí tại https://supabase.com.
+2. **SQL Editor** › dán và chạy `supabase/setup.sql` (tạo bảng `models`, kho `models`, chính sách RLS).
+3. **Authentication › URL Configuration**: Site URL = `https://ngtrmquan.github.io/Model-Viewer-MQ/` (thêm vào Redirect URLs).
+4. **Settings › API**: chép *Project URL* và *anon public key* vào `window.MKV_CLOUD` (offline.html + docs/index.html). Không bao giờ dùng `service_role` key trong trang.
+5. Dự án Free bị tạm dừng sau 1 tuần không hoạt động — vào dashboard bấm *Restore* nếu cần.
+
 ### Chế độ APS (tuỳ chọn)
 `.env`: `APS_CLIENT_ID`, `APS_CLIENT_SECRET`, `APS_BUCKET` (chữ thường/số/`-_.`, duy nhất) → `CHAY_VIEWER.bat` → http://localhost:8080. **Không commit `.env`**; nên dùng hub APS riêng (gói Free) thay vì hub công ty.
 
@@ -179,6 +192,7 @@ Tự build: cài **.NET 8 SDK** → `CAI_DAT.bat`. Build trên Linux/CI cần in
 | v1.2 | Tính năng kiểu BIM cho cơ khí: bản vẽ vector A3, mô phỏng lắp ráp, BOM + CSV, thuyết minh, khám phá |
 | v1.3 | Mặt cắt tô màu + cao độ, ghi chú markup, nền tối |
 | v1.4 | Đo có bắt điểm (đỉnh, trung điểm, tâm Ø/R, cạnh) |
+| v1.6 | Đăng nhập (Supabase Auth: email + mật khẩu, quên mật khẩu) và Thư viện mô hình (Supabase Storage, tự lưu khi tải lên, mở / tải về / xoá) |
 | v1.5.1–v1.5.3 | Nhãn đo chỉ hiện giá trị + dung sai (iProperties hoặc ISO 2768-m); Xoá ghi chú trên ghim/thẻ chi tiết/xoá tất cả; ô Đơn vị = đơn vị hiển thị (mm/cm/m/inch) cho mọi số đo, đơn vị file tự nhận |
 | v1.5 | Bấm chi tiết = chỉ hiện chi tiết, bấm lại = hiện toàn bộ; Esc huỷ từng bước; lắp ráp logic (tháo rời ngược + kiểm tra va chạm + liên kết với nền) |
 
