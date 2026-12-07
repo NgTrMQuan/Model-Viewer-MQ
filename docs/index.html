@@ -231,7 +231,7 @@ function info(p){
    <dl><dt>Người thiết kế</dt><dd>${esc(ASM.designer)}</dd><dt>Số chi tiết</dt><dd>${PARTS.reduce((a,p)=>a+(+p.qty||1),0)}</dd><dt>Ngày</dt><dd>${esc(ASM.date)}</dd></dl>
    <h2>Bảng kê vật tư (BOM)</h2><table><tr><th>Mã</th><th>Tên</th><th class="n">SL</th></tr>${PARTS.map(p=>`<tr><td>${esc(p.code)}</td><td>${esc(p.name)}</td><td class="n">${esc(p.qty)}</td></tr>`).join('')}</table>
    <p class="note">Chọn một chi tiết rồi bấm "Sửa thông tin" để nhập vật liệu, dung sai, người thiết kế. Thông tin được nhớ trong trình duyệt này; bấm "Lưu thông tin" để có file .json dùng lại.</p>`;return}
-  $('#info').innerHTML=`<h2>Chi tiết đã chọn</h2><h3>${esc(p.name)}</h3><div class="code">${esc(p.code)} · Rev ${esc(p.rev)}</div>
+  $('#info').innerHTML=`<h2>Chi tiết đã chọn</h2><h3>${esc(p.name)}</h3><div class="code">${esc(p.partNumber||p.code)}${p.rev?' · Rev '+esc(p.rev):''}</div>
   <dl><dt>Vật liệu</dt><dd>${esc(p.material)}</dd><dt>Khối lượng</dt><dd>${esc(p.mass)}</dd><dt>Người thiết kế</dt><dd>${esc(p.designer)}</dd><dt>Người kiểm tra</dt><dd>${esc(p.checker)}</dd><dt>Số lượng</dt><dd>${esc(p.qty)}</dd><dt>Nhám bề mặt</dt><dd>${esc(p.surf)}</dd></dl>
   <h2>Dung sai &amp; lắp ghép (Tolerances &amp; fits)</h2>
   <table><tr><th>Bề mặt / yếu tố</th><th>Dung sai</th><th>TC</th></tr>${(p.tol||[]).map(r=>`<tr><td>${esc(r[0])}</td><td class="n">${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</table>
@@ -355,7 +355,7 @@ function handleFiles(list){const fs=[...list],js=fs.filter(f=>/\.json$/i.test(f.
 $('#sample').onclick=()=>{PARTS=SAMPLE;exploded=false;build();ASM.name='Cụm trục truyền động';ASM.code='TD-01';ASM.designer='MinKuan';$('#sub').textContent='· Trục truyền động TD-01 (mẫu)';$('#welcome').hidden=true;fit();select(null)};
 
 // ---------- THÔNG TIN: nạp / lưu / nhớ trong trình duyệt ----------
-const KEYS=['code','name','material','mass','designer','checker','rev','tol','surf','note'];
+const KEYS=['code','partNumber','name','material','mass','designer','checker','rev','tol','surf','note'];
 const metaJSON=()=>JSON.stringify({assembly:ASM,parts:PARTS.map(p=>Object.fromEntries(KEYS.map(k=>[k,p[k]])))},null,2);
 let pending=null;
 function applyMeta(d){if(!PARTS.length||PARTS===SAMPLE&&!meshes.length){pending=d;return}

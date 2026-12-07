@@ -26,7 +26,7 @@ namespace MKKit
             if (string.IsNullOrEmpty(doc.FullFileName))
             { Dialog.Warn("Hãy lưu file trước khi xuất."); return; }
 
-            _bodies = 0; _failed = 0; _lastError = "";
+            _bodies = 0; _failed = 0; _lastError = ""; _bodyName.Clear();
             string baseName = Path.Combine(Path.GetDirectoryName(doc.FullFileName), Path.GetFileNameWithoutExtension(doc.FullFileName));
             var obj = new StringBuilder("# MK Model Viewer export - don vi mm\n");
             var parts = new Dictionary<string, Document>();
@@ -39,7 +39,7 @@ namespace MKKit
                 {
                     if (occ.Suppressed || !occ.Visible) continue;
                     Document pdoc = (Document)occ.Definition.Document;
-                    string code = PartNo(pdoc);
+                    string code = Key(pdoc);   // khoa = ten file chi tiet (Part Number co the trung)
                     if (!parts.ContainsKey(code)) parts[code] = pdoc;
                     count[code] = count.TryGetValue(code, out int n) ? n + 1 : 1;
                     // Lay khoi goc trong file chi tiet roi tu bien doi theo vi tri lap (on dinh hon proxy)
@@ -51,13 +51,18 @@ namespace MKKit
             }
             else if (doc is PartDocument prt)
             {
-                string code = PartNo(doc);
-                parts[code] = doc;
+                // Chi tiet nhieu khoi: moi khoi la mot muc rieng
+                string file = Key(doc);
                 int i = 0;
                 foreach (SurfaceBody body in prt.ComponentDefinition.SurfaceBodies)
                 {
                     if (!body.Visible) continue;
-                    vOffset = WriteBody(obj, body, code + ":" + (++i), vOffset);
+                    i++;
+                    string bname = string.IsNullOrWhiteSpace(body.Name) ? "Body" + i : body.Name;
+                    string code = file + "/" + bname.Replace(' ', '_');
+                    parts[code] = doc;
+                    _bodyName[code] = bname;
+                    vOffset = WriteBody(obj, body, code + ":1", vOffset);
                 }
             }
 
@@ -154,6 +159,10 @@ namespace MKKit
             catch { return ""; }
         }
 
+        static readonly Dictionary<string, string> _bodyName = new Dictionary<string, string>();
+
+        static string Key(Document d) => Path.GetFileNameWithoutExtension(d.FullFileName).Replace(' ', '_');
+
         static string PartNo(Document d)
         {
             string p = Prop(d, "Design Tracking Properties", "Part Number");
@@ -207,7 +216,8 @@ namespace MKKit
                 string nm = Prop(d, "Design Tracking Properties", "Description");
                 if (nm == "") nm = Prop(d, "Summary Information", "Title");
                 if (nm == "") nm = Path.GetFileNameWithoutExtension(d.FullFileName);
-                return "{\"code\":" + J(kv.Key) + ",\"name\":" + J(nm) + ",\"material\":" + J(Material(d)) +
+                if (_bodyName.TryGetValue(kv.Key, out var bn)) nm = bn + " (" + nm + ")";
+                return "{\"code\":" + J(kv.Key) + ",\"partNumber\":" + J(Prop(d, "Design Tracking Properties", "Part Number")) + ",\"name\":" + J(nm) + ",\"material\":" + J(Material(d)) +
                        ",\"mass\":" + J(Mass(d)) + ",\"designer\":" + J(Prop(d, "Design Tracking Properties", "Designer")) +
                        ",\"checker\":" + J(Prop(d, "Design Tracking Properties", "Checked By")) +
                        ",\"rev\":" + J(Prop(d, "Summary Information", "Revision Number")) +
