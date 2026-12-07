@@ -60,6 +60,7 @@ dialog input{width:100%;font-size:16px;padding:8px;border:1px solid var(--line);
   <h1>MK Model Viewer <span id="sub">· Inventor</span></h1>
   <label class="btn pri">Tải file Inventor lên<input id="file" type="file" accept=".ipt,.iam,.idw,.dwg,.zip,.step,.stp" hidden></label>
   <button class="btn" id="pdf">Xuất PDF</button>
+  <a class="btn" href="/offline.html">Chế độ ngoại tuyến (OBJ/STL/GLB)</a>
 </header>
 <div class="main">
   <aside>
@@ -72,7 +73,7 @@ dialog input{width:100%;font-size:16px;padding:8px;border:1px solid var(--line);
       <h3>Tải file Inventor của bạn lên</h3>
       <p>Kéo thả file vào đây hoặc bấm chọn file. File được chuyển đổi bằng dịch vụ Autodesk (APS), lần đầu mất khoảng 1–5 phút tuỳ dung lượng.</p>
       <label class="btn pri">Chọn file<input id="file2" type="file" accept=".ipt,.iam,.idw,.dwg,.zip,.step,.stp" hidden></label>
-      <div class="fmt"><span>.ipt chi tiết</span><span>.iam (nén .zip bằng Pack and Go)</span><span>.idw / .dwg bản vẽ</span><span>.step</span></div>
+      <p class="note" id="apsWarn" hidden></p><div class="fmt"><span>.ipt chi tiết</span><span>.iam (nén .zip bằng Pack and Go)</span><span>.idw / .dwg bản vẽ</span><span>.step</span></div>
     </div></div>
     <div class="drop">Thả file Inventor vào đây</div>
   </div>
@@ -107,6 +108,7 @@ Autodesk.Viewing.Initializer({env:'AutodeskProduction2',api:'streamingV2',
     viewer.getProperties(id,showProps)});
   loadList();
 });
+fetch('/api/status').then(r=>r.json()).then(s=>{if(!s.aps){const w=$('#apsWarn');w.hidden=false;w.innerHTML='Chưa cấu hình APS trong file .env. Dùng <a href="/offline.html">chế độ ngoại tuyến</a> để mở file .obj/.stl/.glb.'}}).catch(()=>{});
 
 // ---------- Danh sách mô hình ----------
 async function loadList(){
@@ -137,7 +139,7 @@ async function send(file){
     if(!root)return}
   const fd=new FormData();fd.append('model',file);if(root)fd.append('root',root);
   $('#job').innerHTML=`<h2>Đang tải lên</h2><div class="note">${esc(file.name)}</div><div class="bar"><i style="width:30%"></i></div>`;
-  try{const r=await fetch('/api/models',{method:'POST',body:fd}),j=await r.json();if(!r.ok)throw new Error(j.error);
+  try{const r=await fetch('/api/models',{method:'POST',body:fd}),j=await r.json();if(!r.ok)throw new Error(j.error+(j.hint?' — '+j.hint:''));
     loadList();watch(j.urn,j.name)}catch(e){$('#job').innerHTML=`<div class="note">Lỗi: ${esc(e.message)}</div>`}}
 async function watch(urn,name){
   const s=await (await fetch(`/api/models/${urn}/status`)).json();

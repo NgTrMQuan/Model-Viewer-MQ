@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MK Model Viewer – Ngoại tuyến</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: kỹ thuật, chính xác, như phòng thiết kế
+   IDEA: bàn xem mô hình CAD + tờ bản vẽ có khung tên
+   PICTURE: viewport 3D chiếm phần lớn màn hình
+   COLOUR/TYPE: trắng đen đơn sắc, nhấn đen đậm; Inter Tight + Inter
+   LAYOUT: cây chi tiết trái, viewport giữa, thẻ thông tin phải */
+:root{color-scheme:light;--bg:#ffffff;--panel:#f4f4f4;--line:#e0e0e0;--ink:#111111;--mute:#6b6b6b;--acc:#111111;--dusk:#9a9a9a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow:hidden}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+button,input,select{font:inherit;color:inherit}
+.btn{min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);cursor:pointer}
+.btn:hover{border-color:var(--dusk)}.btn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.btn.pri{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600}
+</style>
+</head>
+<body>
+<style>
+.app{display:grid;grid-template-rows:auto 1fr;height:100vh}
+header{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{font:500 19px/1.1 'Inter Tight',sans-serif;margin:0 auto 0 0}
+header h1 span{color:var(--mute);font-weight:300}
+.main{display:grid;grid-template-columns:240px minmax(0,1fr) 360px;min-height:0}
+aside{border-right:1px solid var(--line);overflow:auto;padding:12px}
+aside h2,.info h2{font:600 13px/1 Inter;color:var(--mute);margin:6px 4px 10px}
+.tree button{display:flex;width:100%;gap:8px;align-items:center;text-align:left;min-height:38px;padding:6px 10px;border:0;background:none;border-radius:6px;cursor:pointer}
+.tree button:hover{background:var(--panel)}.tree button.on{background:var(--acc);color:#fff}
+.tree i{width:10px;height:10px;border-radius:2px;flex:none}
+.tree small{margin-left:auto;opacity:.7}
+.vp{position:relative;background:radial-gradient(circle at 50% 35%,#fbfbfb,#d4d4d4)}
+.vp canvas{display:block;width:100%;height:100%}
+.tools{position:absolute;left:12px;bottom:12px;display:flex;gap:6px;flex-wrap:wrap}
+.hint{position:absolute;left:12px;top:12px;color:#333;font-size:13px;background:#ffffffcc;padding:4px 8px;border-radius:6px}
+.drop{position:absolute;inset:0;display:none;place-items:center;background:#ffffffdd;border:2px dashed var(--acc);font-size:18px}
+.vp.drag .drop{display:grid}
+.info{border-left:1px solid var(--line);overflow:auto;padding:16px}
+.info h3{font:600 24px/1.1 'Inter Tight',sans-serif;margin:0 0 4px}
+.code{color:var(--acc);font-weight:600}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:14px 0}
+dt{color:var(--mute)}dd{margin:0}
+table{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0 14px}
+th,td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
+td.n{text-align:right;white-space:nowrap}
+.sheet{background:#fff;border:1px solid var(--line);border-radius:6px;padding:6px;margin:8px 0}
+.sheet svg{width:100%;height:auto;display:block}
+.empty{color:var(--mute);padding:30px 6px}
+.note{font-size:13px;color:var(--mute)}
+.welcome{position:absolute;inset:0;display:grid;place-items:center;padding:20px;z-index:2}
+.welcome[hidden]{display:none}
+.card{background:#fff;border:2px dashed #9a9a9a;border-radius:14px;padding:clamp(20px,4vw,40px);max-width:560px;text-align:center;box-shadow:0 10px 40px #0001}
+.card h2{font:600 clamp(22px,3vw,30px)/1.1 'Inter Tight',sans-serif;margin:0 0 8px}
+.card p{color:var(--mute);margin:0 0 18px}
+.card .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.fmt{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+.fmt span{border:1px solid var(--line);border-radius:20px;padding:2px 10px;font-size:13px;color:var(--mute)}
+.bar{height:8px;background:#e6e6e6;border-radius:4px;overflow:hidden;margin:14px 0 6px}.bar i{display:block;height:100%;background:#111;width:0;transition:width .3s}
+.vp.drag .card{border-color:#111;background:#f6f6f6}
+.views{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}
+.views figure{margin:0;border:1px solid var(--line);border-radius:6px;background:#fff;text-align:center;font-size:12px;color:var(--mute)}
+.views img{width:100%;display:block}
+.form label{display:block;font-size:13px;color:var(--mute);margin:8px 0 2px}
+.form input,.form textarea{width:100%;font-size:16px;padding:8px;border:1px solid var(--line);border-radius:6px;background:#fff}
+.form textarea{min-height:90px;font-family:inherit}
+.acts{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.acts .btn{flex:1}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#111;color:#fff;padding:8px 14px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9}
+.toast.on{opacity:1}
+select.btn{padding:0 8px}
+@media(max-width:1000px){.main{grid-template-columns:200px minmax(0,1fr)}.info{grid-column:1/-1;border-left:0;border-top:1px solid var(--line);max-height:45vh}body{overflow:auto}.app{height:auto}.vp{height:60vh}}
+@media(max-width:600px){.main{grid-template-columns:1fr}aside{max-height:30vh;border-right:0}}
+</style>
+<div class="app">
+<header>
+  <h1>MK Model Viewer <span id="sub">· Chưa có mô hình</span></h1>
+  <label class="btn pri" style="display:inline-flex;align-items:center">Tải file Inventor lên<input id="file" type="file" accept=".ipt,.iam,.zip,.idw,.dwg,.step,.stp,.glb,.gltf,.obj,.stl" hidden></label>
+  <select class="btn" id="unit" title="Đơn vị trong file mô hình"><option value="auto">Đơn vị: tự động</option><option value="mm">mm</option><option value="m">m</option><option value="in">inch</option></select>
+  <label class="btn" style="display:inline-flex;align-items:center">Nạp thông tin (.json)<input id="meta" type="file" accept=".json" hidden></label>
+  <button class="btn" id="saveMeta">Lưu thông tin (.json)</button>
+  <button class="btn" id="pdfAll">Xuất PDF cả bộ</button>
+  <a class="btn" href="/">Chế độ Autodesk (APS)</a>
+</header>
+<div class="main">
+  <aside><h2>Cây lắp ráp (Model browser)</h2><div class="tree" id="tree"></div></aside>
+  <div class="vp" id="vp">
+    <div class="hint">Chuột trái: xoay · Chuột phải: dịch · Lăn: zoom · Click: chọn chi tiết</div>
+    <div class="tools">
+      <button class="btn" id="fit">Vừa khung (Fit)</button>
+      <button class="btn" id="explode">Tách rời (Explode)</button>
+      <button class="btn" id="iso">Chỉ hiện chi tiết chọn</button>
+      <button class="btn" id="wire">Khung dây</button>
+    </div>
+    <div class="welcome" id="welcome"><div class="card">
+      <h2 id="wt">Mở mô hình xuất từ Inventor</h2>
+      <p id="wp">Chế độ ngoại tuyến: không cần tài khoản Autodesk. Xuất mô hình từ Inventor sang .obj (File > Export > CAD Format) rồi kéo thả vào đây.</p><div id="prog"></div>
+      <div class="row"><label class="btn pri" style="display:inline-flex;align-items:center">Chọn file mô hình<input id="file2" type="file" accept=".ipt,.iam,.zip,.idw,.dwg,.step,.stp,.glb,.gltf,.obj,.stl" hidden></label><button class="btn" id="sample">Xem mô hình mẫu</button></div>
+      <div class="fmt"><span>.ipt</span><span>.iam (.zip Pack and Go)</span><span>.idw / .dwg</span><span>.step</span><span>.glb / .stl / .obj</span></div>
+    </div></div>
+  </div>
+  <section class="info" id="info"><div class="empty">Chọn một chi tiết trong mô hình hoặc trong cây lắp ráp để xem thông tin kỹ thuật.</div></section>
+</div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/OBJLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+{
+// ---------- DỮ LIỆU MẪU (sau này thay bằng JSON xuất từ iProperties Inventor) ----------
+const ASM={code:'TD-01',name:'Cụm trục truyền động',designer:'MinKuan',date:'2026-12-07'};
+let PARTS=[
+ {id:'P01',code:'TD-01-01',name:'Tấm đế',material:'Thép C45 (TCVN 1766)',mass:'4.71 kg',designer:'MinKuan',checker:'—',rev:'A',qty:1,color:0x4a6fa5,
+  shape:{t:'box',w:300,h:20,d:100},pos:[0,-10,0],explode:[0,-60,0],
+  tol:[['Độ phẳng mặt đáy','0.05 mm','ISO 1101'],['Lỗ bắt bulông 4×Ø11','H13','ISO 286'],['Dung sai chung','ISO 2768-mK','']],
+  surf:'Ra 3.2',note:'Làm cùn cạnh sắc, sơn chống gỉ.'},
+ {id:'P02',code:'TD-01-02',name:'Gối đỡ ổ lăn trái',material:'Gang xám GX 15-32',mass:'1.12 kg',designer:'MinKuan',checker:'—',rev:'A',qty:1,color:0x2a9d8f,
+  shape:{t:'housing',w:60,h:70,d:60,bore:47},pos:[-100,35,0],explode:[-60,40,0],
+  tol:[['Lỗ lắp ổ Ø47','H7 (+0.025/0)','ISO 286'],['Độ đồng trục 2 lỗ','Ø0.02 mm','ISO 1101'],['Độ vuông góc mặt tựa','0.03 mm','ISO 1101']],
+  surf:'Ra 1.6 (lỗ ổ)',note:'Gia công lỗ ổ cùng gá với gối phải.'},
+ {id:'P03',code:'TD-01-03',name:'Gối đỡ ổ lăn phải',material:'Gang xám GX 15-32',mass:'1.12 kg',designer:'MinKuan',checker:'—',rev:'A',qty:1,color:0x2a9d8f,
+  shape:{t:'housing',w:60,h:70,d:60,bore:47},pos:[100,35,0],explode:[60,40,0],
+  tol:[['Lỗ lắp ổ Ø47','H7 (+0.025/0)','ISO 286'],['Độ đồng trục 2 lỗ','Ø0.02 mm','ISO 1101']],
+  surf:'Ra 1.6 (lỗ ổ)',note:'Gia công lỗ ổ cùng gá với gối trái.'},
+ {id:'P04',code:'TD-01-04',name:'Trục',material:'Thép C45 tôi cải thiện 28–32 HRC',mass:'1.39 kg',designer:'MinKuan',checker:'—',rev:'B',qty:1,color:0xc9ccd1,
+  shape:{t:'shaft',l:360,d:25},pos:[0,45,0],explode:[0,90,0],
+  tol:[['Cổ trục lắp ổ Ø25','k6 (+0.015/+0.002)','ISO 286'],['Đoạn lắp puly Ø25','h6 (0/−0.013)','ISO 286'],['Rãnh then 8×7','N9','TCVN 2261'],['Độ đảo hướng kính','0.02 mm','ISO 1101']],
+  surf:'Ra 0.8 (cổ trục)',note:'Vát mép 1×45°.'},
+ {id:'P05',code:'TD-01-05',name:'Puly đai thang',material:'Nhôm 6061-T6',mass:'0.64 kg',designer:'MinKuan',checker:'—',rev:'A',qty:1,color:0xe76f51,
+  shape:{t:'pulley',d:120,w:30},pos:[160,45,0],explode:[80,90,0],
+  tol:[['Lỗ moay ơ Ø25','H7 (+0.021/0)','ISO 286'],['Rãnh then','JS9','TCVN 2261'],['Độ đảo mặt đầu','0.05 mm','ISO 1101']],
+  surf:'Ra 1.6',note:'Cân bằng tĩnh G6.3.'},
+ {id:'P06',code:'TD-01-06',name:'Ổ bi 6205',material:'Thép ổ lăn (tiêu chuẩn)',mass:'0.13 kg',designer:'Hàng mua (SKF/NSK)',checker:'—',rev:'—',qty:2,color:0xe9c46a,
+  shape:{t:'bearing',d:47,b:15,i:25},pos:[-100,45,0],pos2:[100,45,0],explode:[0,0,70],
+  tol:[['Lắp trục','k6 / L0','ISO 492'],['Lắp gối','H7 / l0','ISO 492']],
+  surf:'—',note:'Chi tiết tiêu chuẩn, không cần bản vẽ chế tạo.'}
+];
+const SAMPLE=PARTS;PARTS=[];
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ---------- THREE ----------
+const vp=$('#vp'),scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(40,1,1,5000);cam.position.set(380,260,420);
+const ren=new THREE.WebGLRenderer({antialias:true,alpha:true});ren.setPixelRatio(Math.min(devicePixelRatio,2));vp.prepend(ren.domElement);
+const ctl=new THREE.OrbitControls(cam,ren.domElement);ctl.enableDamping=true;
+scene.add(new THREE.HemisphereLight(0xffffff,0x606060,.55));
+const dl=new THREE.DirectionalLight(0xffffff,.95);dl.position.set(300,500,300);scene.add(dl);const fl=new THREE.DirectionalLight(0xffffff,.35);fl.position.set(-400,150,-250);scene.add(fl);
+const grid=new THREE.GridHelper(800,32,0x9a9a9a,0xc4c4c4);grid.position.y=-20;scene.add(grid);
+const root=new THREE.Group();scene.add(root);
+let meshes=[],sel=null,exploded=false,isolated=false;
+
+function geo(s){
+  if(s.t==='box')return new THREE.BoxGeometry(s.w,s.h,s.d);
+  if(s.t==='shaft'){const g=new THREE.CylinderGeometry(s.d/2,s.d/2,s.l,40);g.rotateZ(Math.PI/2);return g}
+  if(s.t==='pulley'){const pts=[[12.5,-15],[60,-15],[60,-11],[50,0],[60,11],[60,15],[12.5,15]].map(p=>new THREE.Vector2(p[0],p[1]));const g=new THREE.LatheGeometry(pts,64);g.rotateZ(Math.PI/2);return g}
+  if(s.t==='bearing'){const pts=[[12.5,-7.5],[23.5,-7.5],[23.5,7.5],[12.5,7.5]].map(p=>new THREE.Vector2(p[0],p[1]));const g=new THREE.LatheGeometry(pts.concat([pts[0]]),48);g.rotateZ(Math.PI/2);return g}
+  if(s.t==='housing'){const sh=new THREE.Shape();sh.moveTo(-30,-35);sh.lineTo(30,-35);sh.lineTo(30,10);sh.absarc(0,10,30,0,Math.PI,false);sh.lineTo(-30,-35);
+    const h=new THREE.Path();h.absarc(0,10,s.bore/2,0,Math.PI*2,true);sh.holes.push(h);
+    const g=new THREE.ExtrudeGeometry(sh,{depth:s.d,bevelEnabled:false,curveSegments:48});g.translate(0,0,-s.d/2);g.rotateY(Math.PI/2);return g}
+}
+function build(){
+  root.clear();meshes=[];
+  PARTS.forEach(p=>{[p.pos,p.pos2].filter(Boolean).forEach((pos,k)=>{
+    const m=new THREE.Mesh(geo(p.shape),new THREE.MeshStandardMaterial({color:p.color,metalness:.15,roughness:.5}));
+    const e=new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry,30),new THREE.LineBasicMaterial({color:0x000000,transparent:true,opacity:.9}));m.add(e);
+    m.position.set(...pos);m.userData={part:p,home:new THREE.Vector3(...pos),dir:new THREE.Vector3(...p.explode).multiplyScalar(k?-1:1)};
+    if(p.shape.t==='bearing'&&k)m.userData.dir.set(p.explode[0],p.explode[1],-p.explode[2]);
+    root.add(m);meshes.push(m)})});
+  tree();
+}
+function resize(){const w=vp.clientWidth,h=vp.clientHeight;ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+const ro=new ResizeObserver(resize);ro.observe(vp);
+let target=0;
+(function loop(){requestAnimationFrame(loop);
+  const t=exploded?1:0;target+=(t-target)*.12;
+  meshes.forEach(m=>{if(m.userData.dir)m.position.copy(m.userData.home).addScaledVector(m.userData.dir,target)});
+  ctl.update();ren.render(scene,cam)})();
+
+// ---------- CHỌN ----------
+const ray=new THREE.Raycaster(),mv=new THREE.Vector2();let down=null;
+ren.domElement.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
+ren.domElement.addEventListener('pointerup',e=>{
+  if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>4)return;
+  const r=ren.domElement.getBoundingClientRect();mv.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
+  ray.setFromCamera(mv,cam);const hit=ray.intersectObjects(meshes,false)[0];
+  select(hit?hit.object.userData.part:null)});
+function select(p){
+  sel=p;
+  meshes.forEach(m=>{const on=p&&m.userData.part===p;m.material.emissive=new THREE.Color(on?0x222222:0x000000);
+    m.visible=!isolated||!p||on;m.material.transparent=!!p&&!on&&!isolated;m.material.opacity=p&&!on?.12:1;const ed=m.children.find(c=>c.isLineSegments);if(ed)ed.material.opacity=p&&!on?.15:.9});
+  document.querySelectorAll('.tree button').forEach(b=>b.classList.toggle('on',p&&b.dataset.id===p.id));
+  info(p)}
+function tree(){
+  $('#tree').innerHTML=`<button data-id=""><b>${esc(ASM.code)}</b>&nbsp;${esc(ASM.name)}</button>`+
+   PARTS.map(p=>`<button data-id="${esc(p.id)}"><i style="background:#${(+p.color||0).toString(16).padStart(6,'0')}"></i>${esc(p.name)}<small>×${esc(p.qty)}</small></button>`).join('')}
+$('#tree').addEventListener('click',e=>{const b=e.target.closest('button');if(b)select(PARTS.find(p=>p.id===b.dataset.id)||null)});
+
+// ---------- BẢN VẼ 2D (SVG, hình chiếu đơn giản) ----------
+function views(p){
+  const s=p.shape;let a='',b='',W=0,H=0,dims=[];
+  if(s.t==='box'){W=s.w;H=s.h;a=`<rect x="0" y="0" width="${s.w}" height="${s.h}"/>`;b=`<rect x="0" y="0" width="${s.w}" height="${s.d}"/>`;dims=[`${s.w}`,`${s.h}`,`${s.d}`]}
+  if(s.t==='shaft'){W=s.l;H=s.d;a=`<rect x="0" y="0" width="${s.l}" height="${s.d}"/><line class="c" x1="-8" y1="${s.d/2}" x2="${s.l+8}" y2="${s.d/2}"/>`;b=`<circle cx="${s.l/2}" cy="${s.d/2}" r="${s.d/2}"/>`;dims=[`${s.l}`,`Ø${s.d}`,'']}
+  if(s.t==='pulley'||s.t==='bearing'){const d=s.d,w=s.w||s.b;W=w;H=d;a=`<rect x="0" y="0" width="${w}" height="${d}"/><line class="c" x1="-8" y1="${d/2}" x2="${w+8}" y2="${d/2}"/>`;b=`<circle cx="${w/2}" cy="${d/2}" r="${d/2}"/><circle cx="${w/2}" cy="${d/2}" r="12.5"/>`;dims=[`${w}`,`Ø${d}`,'']}
+  if(s.t==='housing'){W=60;H=70;a=`<path d="M0 70 H60 V25 A30 30 0 0 0 0 25 Z"/><circle cx="30" cy="25" r="${s.bore/2}"/>`;b=`<rect x="0" y="0" width="60" height="60"/>`;dims=['60','70',`Ø${s.bore}`]}
+  return {a,b,W,H,dims}}
+function svgSheet(p){
+  const v=views(p),k=Math.min(220/v.W,90/v.H);
+  return `<svg viewBox="0 0 420 260" font-family="Inter" font-size="9"><style>.g path,.g rect,.g circle{fill:none;stroke:#111;stroke-width:${1.2/k}}.c{stroke:#c1121f;stroke-dasharray:${6/k} ${2/k};stroke-width:${.6/k}}</style>
+  <rect x="4" y="4" width="412" height="252" fill="none" stroke="#111"/>
+  <g class="g" transform="translate(30 30) scale(${k})">${v.a}</g>
+  <g class="g" transform="translate(30 ${50+v.H*k}) scale(${k})">${v.b}</g>
+  <text x="30" y="24">Hình chiếu đứng</text><text x="${36+v.W*k}" y="${30+v.H*k/2}">${esc(v.dims[1])}</text><text x="${30+v.W*k/2}" y="${42+v.H*k}" text-anchor="middle">${esc(v.dims[0])}</text>
+  <g transform="translate(250 196)"><rect width="162" height="56" fill="none" stroke="#111"/><line x1="0" y1="18" x2="162" y2="18" stroke="#111"/><line x1="0" y1="37" x2="162" y2="37" stroke="#111"/>
+  <text x="5" y="13" font-weight="600">${esc(p.name)}</text><text x="5" y="31">${esc(p.code)} · Rev ${esc(p.rev)}</text><text x="5" y="50">${esc(p.material)}</text></g></svg>`}
+
+// ---------- THẺ THÔNG TIN ----------
+function info(p){
+  if(!p&&!PARTS.length){$('#info').innerHTML='<div class="empty">Tải mô hình lên để xem cây lắp ráp và thông tin từng chi tiết.</div>';return}
+  if(!p){$('#info').innerHTML=`<h2>Thông tin cụm</h2><h3>${esc(ASM.name)}</h3><div class="code">${esc(ASM.code)}</div>
+   <dl><dt>Người thiết kế</dt><dd>${esc(ASM.designer)}</dd><dt>Số chi tiết</dt><dd>${PARTS.reduce((a,p)=>a+(+p.qty||1),0)}</dd><dt>Ngày</dt><dd>${esc(ASM.date)}</dd></dl>
+   <h2>Bảng kê vật tư (BOM)</h2><table><tr><th>Mã</th><th>Tên</th><th class="n">SL</th></tr>${PARTS.map(p=>`<tr><td>${esc(p.code)}</td><td>${esc(p.name)}</td><td class="n">${esc(p.qty)}</td></tr>`).join('')}</table>
+   <p class="note">Chọn một chi tiết rồi bấm "Sửa thông tin" để nhập vật liệu, dung sai, người thiết kế. Thông tin được nhớ trong trình duyệt này; bấm "Lưu thông tin" để có file .json dùng lại.</p>`;return}
+  $('#info').innerHTML=`<h2>Chi tiết đã chọn</h2><h3>${esc(p.name)}</h3><div class="code">${esc(p.code)} · Rev ${esc(p.rev)}</div>
+  <dl><dt>Vật liệu</dt><dd>${esc(p.material)}</dd><dt>Khối lượng</dt><dd>${esc(p.mass)}</dd><dt>Người thiết kế</dt><dd>${esc(p.designer)}</dd><dt>Người kiểm tra</dt><dd>${esc(p.checker)}</dd><dt>Số lượng</dt><dd>${esc(p.qty)}</dd><dt>Nhám bề mặt</dt><dd>${esc(p.surf)}</dd></dl>
+  <h2>Dung sai &amp; lắp ghép (Tolerances &amp; fits)</h2>
+  <table><tr><th>Bề mặt / yếu tố</th><th>Dung sai</th><th>TC</th></tr>${(p.tol||[]).map(r=>`<tr><td>${esc(r[0])}</td><td class="n">${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</table>
+  <h2>Bản vẽ (Drawing)</h2>${p.shape?`<div class="sheet">${svgSheet(p)}</div>`:viewsHTML(p)}
+  <p class="note">${esc(p.note)}</p>
+  <div class="acts"><button class="btn" id="edit">Sửa thông tin</button><button class="btn pri" id="pdfOne">Xuất bản vẽ PDF</button></div>`;
+  $('#pdfOne').onclick=()=>pdf([p]);$('#edit').onclick=()=>editForm(p)}
+const F=[['name','Tên chi tiết'],['code','Mã (Part Number)'],['rev','Revision'],['material','Vật liệu'],['mass','Khối lượng'],['designer','Người thiết kế'],['checker','Người kiểm tra'],['surf','Nhám bề mặt'],['note','Ghi chú']];
+function editForm(p){
+  $('#info').innerHTML=`<h2>Sửa thông tin chi tiết</h2><form class="form" id="ef">${F.map(([k,l])=>`<label for="f_${k}">${l}</label><input id="f_${k}" value="${esc(p[k])}">`).join('')}
+   <label for="f_tol">Dung sai, mỗi dòng: yếu tố | dung sai | tiêu chuẩn</label><textarea id="f_tol">${esc((p.tol||[]).map(r=>r.join(' | ')).join('\n'))}</textarea>
+   <div class="acts"><button type="button" class="btn" id="cancel">Huỷ</button><button class="btn pri">Lưu</button></div></form>`;
+  $('#cancel').onclick=()=>info(p);
+  $('#ef').onsubmit=e=>{e.preventDefault();F.forEach(([k])=>p[k]=$('#f_'+k).value.trim());
+    p.tol=$('#f_tol').value.split('\n').map(l=>l.split('|').map(x=>x.trim())).filter(r=>r[0]);
+    tree();select(p);persistMeta();toast('Đã lưu thông tin chi tiết')}}
+// Hình chiếu tự sinh từ lưới 3D (cho mô hình người dùng tải lên)
+const VIEWS=[['Đứng (Front)',[0,0,1]],['Bằng (Top)',[0,1,0]],['Cạnh (Right)',[1,0,0]],['Trục đo (Iso)',[1,.8,1]]];
+function snap(p,dir,w=480,h=360){
+  const sc=new THREE.Scene();sc.background=new THREE.Color(0xffffff);
+  const g=new THREE.Group();meshes.filter(m=>m.userData.part===p).forEach(m=>{m.updateWorldMatrix(true,false);
+    const c=new THREE.Mesh(m.geometry,new THREE.MeshBasicMaterial({color:0xffffff,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}));c.applyMatrix4(m.matrixWorld);g.add(c);
+    const e=new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry,25),new THREE.LineBasicMaterial({color:0x000000}));e.applyMatrix4(m.matrixWorld);g.add(e)});
+  sc.add(g);const b=new THREE.Box3().setFromObject(g),c=b.getCenter(new THREE.Vector3()),r=b.getSize(new THREE.Vector3()).length()/2||1;
+  const cm=new THREE.OrthographicCamera(-r*w/h,r*w/h,r,-r,-r*10,r*10);cm.position.copy(c).add(new THREE.Vector3(...dir).normalize().multiplyScalar(r*3));
+  cm.up.set(...(dir[1]===1&&!dir[0]?[0,0,-1]:[0,1,0]));cm.lookAt(c);
+  const rr=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});rr.setSize(w,h);rr.render(sc,cm);
+  const url=rr.domElement.toDataURL('image/png');rr.dispose();return url}
+function bbox(p){const b=new THREE.Box3();meshes.filter(m=>m.userData.part===p).forEach(m=>b.expandByObject(m));const s=b.getSize(new THREE.Vector3());return [s.x,s.y,s.z].map(v=>Math.round(v*10)/10)}
+function viewsHTML(p){const d=bbox(p);return `<div class="views">${VIEWS.slice(0,3).map(([n,v])=>`<figure><img alt="${n}" src="${snap(p,v,300,225)}"><figcaption>${n}</figcaption></figure>`).join('')}</div>
+  <p class="note">Kích thước bao (Bounding box): ${d.join(' × ')} mm</p>`}
+
+// ---------- PDF (jsPDF; font mặc định chưa hỗ trợ dấu tiếng Việt → bỏ dấu tạm thời) ----------
+const nd=s=>String(s??'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').replace(/[Ø]/g,'D').replace(/[−–—]/g,'-').replace(/×/g,'x').replace(/°/g,' deg');
+function pdf(list){
+  const {jsPDF}=window.jspdf,doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
+  list.forEach((p,i)=>{if(i)doc.addPage();
+    doc.setLineWidth(.5);doc.rect(10,10,277,190);doc.rect(20,10,267,190);
+    if(!p.shape){const d=bbox(p);[[0,25,30],[0,25,95],[1,105,95],[3,105,30]].forEach(([i,x,y])=>{doc.addImage(snap(p,VIEWS[i][1]),'PNG',x,y,76,57);doc.setFontSize(8);doc.text(nd(VIEWS[i][0]),x,y-1)});
+      doc.setFontSize(9);doc.text(nd('Kich thuoc bao: '+d.join(' x ')+' mm'),25,160)}
+    else{
+    const v=views(p),s=p.shape,k=Math.min(150/v.W,60/v.H),ox=35,oy=30;doc.setLineWidth(.35);
+    const R=(x,y,w,h)=>doc.rect(ox+x*k,y,w*k,h*k),C=(cx,cy,r,yo)=>doc.circle(ox+cx*k,yo+cy*k,r*k);
+    if(s.t==='box'){R(0,oy,s.w,s.h);R(0,oy+s.h*k+15,s.w,s.d)}
+    if(s.t==='shaft'){R(0,oy,s.l,s.d);C(s.l/2,s.d/2,s.d/2,oy+s.d*k+15)}
+    if(s.t==='pulley'||s.t==='bearing'){const w=s.w||s.b;R(0,oy,w,s.d);C(w/2,s.d/2,s.d/2,oy+s.d*k+15);C(w/2,s.d/2,12.5,oy+s.d*k+15)}
+    if(s.t==='housing'){R(0,oy+30*k,60,40);C(30,25,s.bore/2,oy);doc.circle(ox+30*k,oy+25*k,30*k);R(0,oy+70*k+15,60,60)}
+    doc.setFontSize(9);doc.text(nd(v.dims[0]),ox+v.W*k/2,oy-3,{align:'center'});doc.text(nd(v.dims[1]),ox+v.W*k+4,oy+v.H*k/2);}
+    // bảng dung sai
+    let y=30;doc.setFontSize(11);doc.text('YEU CAU KY THUAT',200,y);doc.setFontSize(9);
+    (p.tol||[]).forEach((r,j)=>{y+=7;doc.text(nd(`${j+1}. ${r[0]}: ${r[1]} ${r[2]?'('+r[2]+')':''}`),200,y,{maxWidth:82})});
+    y+=9;doc.text(nd('Nham be mat: '+p.surf),200,y);y+=6;doc.text(nd(p.note),200,y,{maxWidth:82});
+    // khung tên
+    const tx=147,ty=160;doc.setLineWidth(.5);doc.rect(tx,ty,140,40);[[ty+10],[ty+20],[ty+30]].forEach(([yy])=>doc.line(tx,yy,tx+140,yy));doc.line(tx+70,ty,tx+70,ty+40);
+    doc.setFontSize(12);doc.text(nd(p.name),tx+3,ty+7);doc.setFontSize(9);
+    doc.text(nd('Ma: '+p.code+'   Rev '+p.rev),tx+73,ty+7);doc.text(nd('Vat lieu: '+p.material),tx+3,ty+17,{maxWidth:66});
+    doc.text(nd('Khoi luong: '+p.mass),tx+73,ty+17);doc.text(nd('Thiet ke: '+p.designer),tx+3,ty+27);doc.text(nd('Kiem tra: '+p.checker),tx+73,ty+27);
+    doc.text(nd('Ty le: theo khung  ·  Dung sai chung ISO 2768-mK').replace('·','-'),tx+3,ty+37);doc.text(nd(ASM.code+' - '+ASM.date),tx+73,ty+37)});
+  const name=(list.length>1?ASM.code:list[0].code)+'.pdf';
+  try{doc.save(name)}catch(e){}
+  try{window.open(doc.output('bloburl'),'_blank')}catch(e){}
+}
+$('#pdfAll').onclick=()=>{if(PARTS.length)pdf(PARTS)};
+
+// ---------- CÔNG CỤ ----------
+function fit(){if(!meshes.length)return;const b=new THREE.Box3().setFromObject(root),c=b.getCenter(new THREE.Vector3()),r=b.getSize(new THREE.Vector3()).length();
+  ctl.target.copy(c);cam.position.copy(c).add(new THREE.Vector3(.7,.5,.8).normalize().multiplyScalar(r*1.1));cam.near=r/100;cam.far=r*20;cam.updateProjectionMatrix();grid.position.y=b.min.y-1}
+$('#fit').onclick=fit;
+$('#explode').onclick=e=>{exploded=!exploded;e.target.textContent=exploded?'Lắp lại (Collapse)':'Tách rời (Explode)'};
+$('#iso').onclick=e=>{isolated=!isolated;e.target.textContent=isolated?'Hiện tất cả':'Chỉ hiện chi tiết chọn';select(sel)};
+let wire=false;$('#wire').onclick=()=>{wire=!wire;meshes.forEach(m=>m.material.wireframe=wire)};
+
+// ---------- TẢI MÔ HÌNH CỦA NGƯỜI DÙNG ----------
+const PAL=[0x4a6fa5,0x2a9d8f,0xe76f51,0xe9c46a,0x8d6cab,0x52b788,0xf4a261,0x457b9d,0xc9ccd1,0xd16b86];
+const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)};
+const UNIT={mm:1,m:1000,in:25.4};
+function blank(key,i){return {id:key+'#'+i,code:key,name:key,material:'',mass:'',designer:'',checker:'',rev:'',qty:0,color:PAL[i%PAL.length],tol:[],surf:'',note:''}}
+function adopt(obj,fname,ext){
+  root.clear();meshes=[];PARTS=[];sel=null;exploded=false;
+  let u=$('#unit').value;if(u==='auto')u=(ext==='glb'||ext==='gltf')?'m':'mm';
+  const wrap=new THREE.Group();wrap.scale.setScalar(UNIT[u]);wrap.add(obj);root.add(wrap);
+  const map=new Map();
+  obj.traverse(o=>{if(!o.isMesh)return;
+    const key=((o.name||'')+(o.parent&&o.parent!==obj&&o.parent.name?'':'')).trim()||(o.parent&&o.parent.name)||fname;
+    const k=(o.parent&&o.parent!==obj&&o.parent.name&&/^(mesh|node|)\d*$/i.test(o.name||'')?o.parent.name:key).replace(/[:_]\d+$/,'');
+    let p=map.get(k);if(!p){p=blank(k,map.size);map.set(k,p);PARTS.push(p)}p.qty++;
+    const hasCol=o.material&&o.material.color&&!(ext==='stl'||ext==='obj');
+    o.material=new THREE.MeshStandardMaterial({color:hasCol?o.material.color:p.color,metalness:.15,roughness:.5,side:THREE.DoubleSide});
+    if(hasCol)p.color=o.material.color.getHex();
+    if(!o.geometry.attributes.normal)o.geometry.computeVertexNormals();
+    o.add(new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry,30),new THREE.LineBasicMaterial({color:0x000000,transparent:true,opacity:.6})));
+    o.userData={part:p};meshes.push(o)});
+  // hướng tách rời: từ tâm cụm ra tâm từng chi tiết
+  root.updateMatrixWorld(true);const C=new THREE.Box3().setFromObject(root).getCenter(new THREE.Vector3());
+  meshes.forEach(m=>{const c=new THREE.Box3().setFromObject(m).getCenter(new THREE.Vector3()),par=m.parent;
+    const a=par.worldToLocal(c.clone()),b=par.worldToLocal(c.clone().add(c.clone().sub(C).multiplyScalar(.8)));
+    m.userData.home=m.position.clone();m.userData.dir=b.sub(a)});
+  ASM.name=fname;ASM.code=fname.replace(/\.[^.]+$/,'');ASM.designer='';ASM.date=new Date().toLocaleDateString('vi-VN');
+  $('#sub').textContent='· '+fname;$('#welcome').hidden=true;$('#explode').textContent='Tách rời (Explode)';
+  restoreMeta();tree();fit();select(null);toast(`Đã mở ${fname}: ${PARTS.length} chi tiết, ${meshes.length} khối`)}
+const INV=['ipt','iam','zip','idw','dwg','step','stp'];
+function simulate(name){
+  $('#welcome').hidden=false;const steps=[[15,'Đang tải lên máy chủ…'],[35,'Đã gửi lệnh chuyển đổi (Model Derivative, SVF2)…'],[60,'Autodesk đang chuyển đổi: 45%'],[85,'Autodesk đang chuyển đổi: 90%'],[100,'Hoàn tất, đang mở mô hình…']];
+  $('#wt').textContent=name;let i=0;
+  const tick=()=>{const [pc,t]=steps[i];$('#prog').innerHTML=`<div class="bar"><i style="width:${pc}%"></i></div><div class="note">${esc(t)}</div>`;
+    if(++i<steps.length)setTimeout(tick,900);else setTimeout(()=>{$('#sample').click();$('#sub').textContent='· '+name+' (demo: mô hình mẫu)';$('#prog').innerHTML='';$('#wt').textContent='Tải file Inventor của bạn lên';toast('Demo: hiển thị mô hình mẫu thay cho kết quả chuyển đổi')},700)};tick()}
+function loadFile(file){
+  const ext=file.name.split('.').pop().toLowerCase(),url=URL.createObjectURL(file);
+  if(INV.includes(ext))return toast('Chế độ ngoại tuyến không đọc được .'+ext+'. Trong Inventor: File > Export > CAD Format > OBJ, rồi tải file .obj lên.');
+  const fail=()=>{toast('Không đọc được file. Hãy xuất lại sang .glb hoặc .stl.')};
+  toast('Đang mở '+file.name+'…');
+  if(ext==='glb'||ext==='gltf')new THREE.GLTFLoader().load(url,g=>adopt(g.scene,file.name,ext),undefined,fail);
+  else if(ext==='obj')new THREE.OBJLoader().load(url,o=>adopt(o,file.name,ext),undefined,fail);
+  else if(ext==='stl')new THREE.STLLoader().load(url,geo=>{const m=new THREE.Mesh(geo);m.name=file.name.replace(/\.stl$/i,'');const g=new THREE.Group();g.add(m);adopt(g,file.name,ext)},undefined,fail);
+  else toast('Định dạng chưa hỗ trợ: .'+ext)}
+['#file','#file2'].forEach(id=>$(id).onchange=e=>{const f=e.target.files[0];if(f)loadFile(f);e.target.value=''});
+$('#sample').onclick=()=>{PARTS=SAMPLE;exploded=false;build();ASM.name='Cụm trục truyền động';ASM.code='TD-01';ASM.designer='MinKuan';$('#sub').textContent='· Trục truyền động TD-01 (mẫu)';$('#welcome').hidden=true;fit();select(null)};
+
+// ---------- THÔNG TIN: nạp / lưu / nhớ trong trình duyệt ----------
+const KEYS=['code','name','material','mass','designer','checker','rev','tol','surf','note'];
+const metaJSON=()=>JSON.stringify({assembly:ASM,parts:PARTS.map(p=>Object.fromEntries(KEYS.map(k=>[k,p[k]])))},null,2);
+function applyMeta(d){(d.parts||d).forEach(m=>{const p=PARTS.find(x=>x.code===m.code)||PARTS.find(x=>x.name===m.name);if(p)KEYS.forEach(k=>{if(m[k]!==undefined)p[k]=m[k]})});
+  if(d.assembly)['designer','date'].forEach(k=>{if(d.assembly[k])ASM[k]=d.assembly[k]})}
+function persistMeta(){try{localStorage.setItem('mkv:'+ASM.code,metaJSON())}catch(e){}}
+function restoreMeta(){try{const t=localStorage.getItem('mkv:'+ASM.code);if(t)applyMeta(JSON.parse(t))}catch(e){}}
+$('#meta').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{applyMeta(JSON.parse(await f.text()));persistMeta();tree();select(sel);toast('Đã nạp thông tin')}catch(err){toast('File JSON không hợp lệ')}e.target.value=''};
+$('#saveMeta').onclick=async()=>{if(!PARTS.length)return toast('Chưa có mô hình');const t=metaJSON();
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'application/json'}));a.download=ASM.code+'.json';a.click()}catch(e){}
+  try{await navigator.clipboard.writeText(t);toast('Đã tải file .json và chép nội dung vào bộ nhớ tạm')}catch(e){toast('Đã tạo file .json')}};
+
+vp.addEventListener('dragover',e=>{e.preventDefault();vp.classList.add('drag')});
+vp.addEventListener('dragleave',()=>vp.classList.remove('drag'));
+vp.addEventListener('drop',e=>{e.preventDefault();vp.classList.remove('drag');
+  [...e.dataTransfer.files].forEach(f=>/\.json$/i.test(f.name)?f.text().then(t=>{try{applyMeta(JSON.parse(t));persistMeta();tree();select(sel)}catch(x){}}):loadFile(f))});
+
+resize();
+
+}
+</script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 {
   "name": "mk-model-viewer",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Web viewer cho file Inventor (.ipt/.iam/.idw) dùng Autodesk Platform Services",
   "main": "server.js",
   "type": "module",

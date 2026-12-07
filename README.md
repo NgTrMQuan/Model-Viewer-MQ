@@ -24,3 +24,12 @@ Mở http://localhost:8080
 ## Lưu ý
 - Không chia sẻ file .env (chứa Client Secret).
 - Model Derivative API có hạn mức miễn phí hằng tháng; vượt hạn mức phải trả phí (Flex token).
+
+## Chế độ ngoại tuyến (không cần APS)
+Mở http://localhost:8080/offline.html (hoặc bấm nút trên thanh tiêu đề).
+Xuất mô hình từ Inventor: File > Export > CAD Format > OBJ, rồi kéo thả file .obj vào trang.
+Nhập thông tin chi tiết bằng nút "Sửa thông tin", lưu/nạp bằng file .json.
+
+## Lỗi "API request capacity exceeded" (403)
+Hub APS đã hết hạn mức Model Derivative hoặc chưa chọn gói. Xem Hub analytics / Hub settings,
+hoặc tạo hub riêng gói Free rồi thay Client ID/Secret trong .env.

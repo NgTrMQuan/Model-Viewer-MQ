@@ -6,14 +6,15 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 
 const { APS_CLIENT_ID, APS_CLIENT_SECRET, APS_BUCKET, PORT = 8080 } = process.env;
-if (!APS_CLIENT_ID || !APS_CLIENT_SECRET || !APS_BUCKET) {
-  console.error('Thiếu APS_CLIENT_ID / APS_CLIENT_SECRET / APS_BUCKET trong file .env'); process.exit(1);
-}
+const APS_READY = !!(APS_CLIENT_ID && APS_CLIENT_SECRET && APS_BUCKET);
+if (!APS_READY) console.warn('Chưa cấu hình APS trong .env -> chỉ chạy chế độ ngoại tuyến (/offline.html).');
 const APS = 'https://developer.api.autodesk.com';
 const app = express();
 const upload = multer({ dest: 'uploads/', limits: { fileSize: 500 * 1024 * 1024 } });
 app.use(express.static('public'));
 app.use(express.json());
+app.get('/api/status', (_req, res) => res.json({ aps: APS_READY }));
+app.use('/api', (req, res, next) => APS_READY ? next() : res.status(503).json({ error: 'Chưa cấu hình APS trong file .env', hint: 'Dùng chế độ ngoại tuyến tại /offline.html' }));
 
 // ---------- Token ----------
 const cache = {};
@@ -126,5 +127,11 @@ app.get('/api/models/:urn/status', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
-app.use((err, _req, res, _next) => { console.error(err); res.status(500).json({ error: err.message }); });
+app.use((err, _req, res, _next) => {
+  console.error(err);
+  const hint = /capacity exceeded/i.test(err.message)
+    ? 'Hub APS đã hết hạn mức Model Derivative hoặc chưa chọn gói. Kiểm tra Hub analytics / Hub settings, tạo hub riêng gói Free, hoặc dùng chế độ ngoại tuyến (/offline.html).'
+    : undefined;
+  res.status(500).json({ error: err.message, hint });
+});
 app.listen(PORT, () => console.log(`MK Model Viewer chạy tại http://localhost:${PORT}`));
