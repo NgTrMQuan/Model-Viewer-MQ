@@ -39,6 +39,8 @@ aside h2,.info h2{font:600 13px/1 Inter;color:var(--mute);margin:6px 4px 10px}
 .vp{position:relative;background:radial-gradient(circle at 50% 35%,#fbfbfb,#d4d4d4)}
 .vp canvas{display:block;width:100%;height:100%}
 .tools{position:absolute;left:12px;bottom:12px;display:flex;gap:6px;flex-wrap:wrap}
+#cube{position:absolute;right:12px;top:12px;width:120px;height:120px;cursor:pointer;z-index:1}
+#home{position:absolute;right:136px;top:12px;width:40px;min-height:40px;padding:0;justify-content:center;z-index:1}
 .hint{position:absolute;left:12px;top:12px;color:#333;font-size:13px;background:#ffffffcc;padding:4px 8px;border-radius:6px}
 .drop{position:absolute;inset:0;display:none;place-items:center;background:#ffffffdd;border:2px dashed var(--acc);font-size:18px}
 .vp.drag .drop{display:grid}
@@ -91,11 +93,14 @@ select.btn{padding:0 8px}
   <aside><h2>Cây lắp ráp (Model browser)</h2><div class="tree" id="tree"></div></aside>
   <div class="vp" id="vp">
     <div class="hint">Chuột trái: xoay · Chuột phải: dịch · Lăn: zoom · Click: chọn chi tiết</div>
+    <canvas id="cube" title="Bấm mặt để xem theo hướng đó, kéo để xoay"></canvas>
+    <button class="btn" id="home" title="Hướng nhìn mặc định (Home)" aria-label="Home">⌂</button>
     <div class="tools">
       <button class="btn" id="fit">Vừa khung (Fit)</button>
       <button class="btn" id="explode">Tách rời (Explode)</button>
       <button class="btn" id="iso">Chỉ hiện chi tiết chọn</button>
       <button class="btn" id="wire">Khung dây</button>
+      <select class="btn" id="up" title="Trục hướng lên của mô hình"><option value="y">Trục đứng: Y (Inventor)</option><option value="z">Trục đứng: Z</option></select>
     </div>
     <div class="welcome" id="welcome"><div class="card">
       <h2 id="wt">Mở mô hình xuất từ Inventor</h2>
@@ -181,11 +186,13 @@ function build(){
 }
 function resize(){const w=vp.clientWidth,h=vp.clientHeight;ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
 const ro=new ResizeObserver(resize);ro.observe(vp);
-let target=0;
+let target=0,tween=null,cubeOn=false;
 (function loop(){requestAnimationFrame(loop);
   const t=exploded?1:0;target+=(t-target)*.12;
   meshes.forEach(m=>{if(m.userData.dir)m.position.copy(m.userData.home).addScaledVector(m.userData.dir,target)});
-  ctl.update();ren.render(scene,cam)})();
+  if(tween){const k=Math.min(1,(performance.now()-tween.t0)/450),e=k<.5?2*k*k:1-(-2*k+2)**2/2;
+    cam.position.lerpVectors(tween.from,tween.to,e);if(k>=1)tween=null}
+  ctl.update();ren.render(scene,cam);if(cubeOn)drawCube()})();
 
 // ---------- CHỌN ----------
 const ray=new THREE.Raycaster(),mv=new THREE.Vector2();let down=null;
@@ -297,8 +304,49 @@ function pdf(list){
 $('#pdfAll').onclick=()=>{if(PARTS.length)pdf(PARTS)};
 
 // ---------- CÔNG CỤ ----------
+// ---------- ĐẶT THẲNG: trục đứng + đặt mô hình lên giữa lưới ----------
+function applyUp(){const w=root.getObjectByName('wrap');if(!w)return;
+  w.rotation.set($('#up').value==='z'?-Math.PI/2:0,0,0);root.position.set(0,0,0);root.updateMatrixWorld(true);
+  const b=new THREE.Box3().setFromObject(root),c=b.getCenter(new THREE.Vector3());
+  root.position.set(-c.x,-b.min.y,-c.z)}
+$('#up').onchange=()=>{try{localStorage.setItem('mkv:up',$('#up').value)}catch(e){}if(meshes.length){const ex=exploded;exploded=false;meshes.forEach(m=>m.userData.home&&m.position.copy(m.userData.home));applyUp();exploded=ex;fit()}};
+try{const v=localStorage.getItem('mkv:up');if(v)$('#up').value=v}catch(e){}
+
+// ---------- VIEWCUBE ----------
+const cc=$('#cube'),cRen=new THREE.WebGLRenderer({canvas:cc,antialias:true,alpha:true});cRen.setPixelRatio(Math.min(devicePixelRatio,2));cRen.setSize(120,120,false);
+const cScene=new THREE.Scene(),cCam=new THREE.OrthographicCamera(-1.6,1.6,1.6,-1.6,.1,10);
+cScene.add(new THREE.AmbientLight(0xffffff,.85));const cl=new THREE.DirectionalLight(0xffffff,.35);cl.position.set(2,3,4);cScene.add(cl);
+const FACES=[['PHẢI',[1,0,0]],['TRÁI',[-1,0,0]],['TRÊN',[0,1,0]],['DƯỚI',[0,-1,0]],['TRƯỚC',[0,0,1]],['SAU',[0,0,-1]]];
+function faceTex(t,hot){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');
+  g.fillStyle=hot?'#d9d9d9':'#f7f7f7';g.fillRect(0,0,128,128);g.strokeStyle='#9a9a9a';g.lineWidth=6;g.strokeRect(3,3,122,122);
+  g.fillStyle='#222';g.font='600 24px Inter,Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(t,64,66);
+  const x=new THREE.CanvasTexture(c);x.anisotropy=4;return x}
+const cMats=FACES.map(f=>new THREE.MeshLambertMaterial({map:faceTex(f[0])}));
+const cube=new THREE.Mesh(new THREE.BoxGeometry(1.6,1.6,1.6),cMats);cScene.add(cube);
+cube.add(new THREE.LineSegments(new THREE.EdgesGeometry(cube.geometry),new THREE.LineBasicMaterial({color:0x666666})));
+const axes=new THREE.AxesHelper(1.25);axes.position.set(-.8,-.8,-.8);cScene.add(axes);
+function drawCube(){const d=cam.position.clone().sub(ctl.target).normalize();cCam.position.copy(d.multiplyScalar(4));cCam.up.copy(cam.up);cCam.lookAt(0,0,0);cRen.render(cScene,cCam)}
+function viewDir(n){const d=cam.position.distanceTo(ctl.target),v=new THREE.Vector3(...n).normalize();
+  if(Math.abs(v.y)>.999)v.add(new THREE.Vector3(0,0,.001)).normalize();
+  tween={t0:performance.now(),from:cam.position.clone(),to:ctl.target.clone().add(v.multiplyScalar(d))}}
+const cRay=new THREE.Raycaster(),cv=new THREE.Vector2();let cDown=null,hot=-1;
+function cubeHit(e){const r=cc.getBoundingClientRect();cv.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);cRay.setFromCamera(cv,cCam);return cRay.intersectObject(cube,false)[0]}
+cc.addEventListener('pointermove',e=>{if(cDown){const dx=e.clientX-cDown.x,dy=e.clientY-cDown.y;cDown.x=e.clientX;cDown.y=e.clientY;cDown.moved=true;
+    const off=cam.position.clone().sub(ctl.target),sp=new THREE.Spherical().setFromVector3(off);sp.theta-=dx*.01;sp.phi=Math.min(Math.PI-.01,Math.max(.01,sp.phi-dy*.01));
+    cam.position.copy(ctl.target).add(new THREE.Vector3().setFromSpherical(sp));return}
+  const h=cubeHit(e),i=h?h.face.materialIndex:-1;if(i!==hot){if(hot>=0)cMats[hot].map=faceTex(FACES[hot][0]);if(i>=0)cMats[i].map=faceTex(FACES[i][0],1);hot=i}});
+cc.addEventListener('pointerleave',()=>{if(hot>=0){cMats[hot].map=faceTex(FACES[hot][0]);hot=-1}});
+cc.addEventListener('pointerdown',e=>{cDown={x:e.clientX,y:e.clientY,moved:false};cc.setPointerCapture(e.pointerId)});
+cc.addEventListener('pointerup',e=>{const m=cDown&&cDown.moved;cDown=null;if(m)return;
+  const h=cubeHit(e);if(!h)return;
+  // bấm gần cạnh/góc: nhìn theo hướng chéo như ViewCube của Inventor
+  const p=h.point.clone().divideScalar(.8),n=new THREE.Vector3(...FACES[h.face.materialIndex][1]);
+  const v=n.clone();['x','y','z'].forEach(a=>{if(n[a]===0&&Math.abs(p[a])>.6)v[a]=Math.sign(p[a])});viewDir(v.toArray())});
+$('#home').onclick=()=>{if(meshes.length)fit()};
+cubeOn=true;
+
 function fit(){if(!meshes.length)return;const b=new THREE.Box3().setFromObject(root),c=b.getCenter(new THREE.Vector3()),r=b.getSize(new THREE.Vector3()).length();
-  ctl.target.copy(c);cam.position.copy(c).add(new THREE.Vector3(.7,.5,.8).normalize().multiplyScalar(r*1.1));cam.near=r/100;cam.far=r*20;cam.updateProjectionMatrix();grid.position.y=b.min.y-1}
+  ctl.target.copy(c);cam.position.copy(c).add(new THREE.Vector3(1,.8,1).normalize().multiplyScalar(r*1.5));cam.near=r/100;cam.far=r*20;cam.updateProjectionMatrix();grid.position.y=b.min.y-1}
 $('#fit').onclick=fit;
 $('#explode').onclick=e=>{exploded=!exploded;e.target.textContent=exploded?'Lắp lại (Collapse)':'Tách rời (Explode)'};
 $('#iso').onclick=e=>{isolated=!isolated;e.target.textContent=isolated?'Hiện tất cả':'Chỉ hiện chi tiết chọn';select(sel)};
@@ -312,7 +360,7 @@ function blank(key,i){return {id:key+'#'+i,code:key,name:key,material:'',mass:''
 function adopt(obj,fname,ext){
   root.clear();meshes=[];PARTS=[];sel=null;exploded=false;
   let u=$('#unit').value;if(u==='auto')u=(ext==='glb'||ext==='gltf')?'m':'mm';
-  const wrap=new THREE.Group();wrap.scale.setScalar(UNIT[u]);wrap.add(obj);root.add(wrap);
+  const wrap=new THREE.Group();wrap.name='wrap';wrap.scale.setScalar(UNIT[u]);wrap.add(obj);root.add(wrap);applyUp();
   const map=new Map();
   obj.traverse(o=>{if(!o.isMesh)return;
     const key=((o.name||'')+(o.parent&&o.parent!==obj&&o.parent.name?'':'')).trim()||(o.parent&&o.parent.name)||fname;
