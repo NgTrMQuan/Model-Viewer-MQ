@@ -71,9 +71,9 @@ namespace MKKit
         static int WriteBody(StringBuilder sb, SurfaceBody body, string name, int vOffset)
         {
             int vc, fc;
-            double[] coords = new double[] { }, norms = new double[] { };
-            int[] idx = new int[] { };
-            try { body.CalculateFacets(Tolerance, out vc, out fc, ref coords, ref norms, ref idx); }
+            double[] coords, norms;
+            int[] idx;
+            try { body.CalculateFacets(Tolerance, out vc, out fc, out coords, out norms, out idx); }
             catch { return vOffset; }
             if (vc == 0) return vOffset;
             sb.Append("o ").Append(name.Replace(' ', '_')).Append('\n');
