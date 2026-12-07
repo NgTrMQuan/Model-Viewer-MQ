@@ -5,7 +5,7 @@
 | Mục | Giá trị |
 |---|---|
 | Chủ dự án | MinKuan (NgTrMQuan) |
-| Phiên bản hiện tại | **v1.4** (07/12/2026) |
+| Phiên bản hiện tại | **v1.5** (07/12/2026) |
 | Mã nguồn | https://github.com/NgTrMQuan/Model-Viewer-MQ (nhánh `main`) |
 | Trang dùng ngay | https://ngtrmquan.github.io/Model-Viewer-MQ/ |
 | Nền tảng | Trình duyệt (Three.js r128) + add-in Inventor (C# .NET 8) + máy chủ Node.js tuỳ chọn (APS) |
@@ -42,11 +42,12 @@ Inventor (.iam/.ipt/.idw, Pack and Go)
 - Màu theo **chi tiết** hoặc theo **vật liệu** (thép, inox, nhôm, gang, đồng, cao su, nhựa…).
 
 ### Công cụ
+- Bấm chi tiết trong cây → chỉ hiện chi tiết đó và phóng tới; bấm lại → hiện toàn bộ. **Esc** huỷ từng bước (modal → ghi chú → đo: xoá phép đo rồi thoát → mô phỏng → trình diễn → mặt cắt → tách rời → hiện toàn bộ).
 - **Tách rời** bằng thanh trượt (xa/gần), **Cô lập**, **Khung dây**, **Phóng tới**, **Cùng vật liệu**.
 - **Đo có bắt điểm:** đỉnh □, trung điểm △, tâm lỗ/cung ◎ (kèm Ø/R), điểm trên cạnh ✕; Alt để bỏ bắt; hiện khoảng cách + ΔX/ΔY/ΔZ.
 - **Mặt cắt** theo X/Y/Z, tô đỏ vùng cắt, hiển thị cao độ cắt (mm).
 - **Ghi chú (markup)**: ghim đánh số lên chi tiết, lưu theo cụm trong trình duyệt, xuất `.json`.
-- **Mô phỏng lắp ráp** theo thứ tự BOM, **Trình diễn** (xoay tự động), **Chụp ảnh PNG**.
+- **Mô phỏng lắp ráp có logic** (assembly-by-disassembly: tháo dần chi tiết nhỏ còn đường rút thông thoáng, giữ liên kết với chi tiết nền; hướng lắp = hướng rút: từ trên xuống / dọc trục / trái–phải–trước–sau), **Trình diễn** (xoay tự động), **Chụp ảnh PNG**.
 - **Thuyết minh giọng nói** tiếng Việt khi chọn chi tiết; bộ đếm **Khám phá x/N**.
 
 ### Thông tin & tài liệu
@@ -177,6 +178,7 @@ Tự build: cài **.NET 8 SDK** → `CAI_DAT.bat`. Build trên Linux/CI cần in
 | v1.2 | Tính năng kiểu BIM cho cơ khí: bản vẽ vector A3, mô phỏng lắp ráp, BOM + CSV, thuyết minh, khám phá |
 | v1.3 | Mặt cắt tô màu + cao độ, ghi chú markup, nền tối |
 | v1.4 | Đo có bắt điểm (đỉnh, trung điểm, tâm Ø/R, cạnh) |
+| v1.5 | Bấm chi tiết = chỉ hiện chi tiết, bấm lại = hiện toàn bộ; Esc huỷ từng bước; lắp ráp logic (tháo rời ngược + kiểm tra va chạm + liên kết với nền) |
 
 ---
 
