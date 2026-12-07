@@ -212,6 +212,7 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const vp=$('#vp'),scene=new THREE.Scene();
 const cam=new THREE.PerspectiveCamera(40,1,1,5000);cam.position.set(380,260,420);
 const ren=new THREE.WebGLRenderer({antialias:true,alpha:true});ren.setPixelRatio(Math.min(devicePixelRatio,2));ren.outputEncoding=THREE.sRGBEncoding;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=.95;ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;vp.prepend(ren.domElement);
+ren.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();toast('Trình duyệt tạm ngắt đồ hoạ, đang khôi phục…')});
 const ctl=new THREE.OrbitControls(cam,ren.domElement);ctl.enableDamping=true;
 scene.add(new THREE.HemisphereLight(0xffffff,0x8a8f99,.35));
 try{const pm=new THREE.PMREMGenerator(ren);scene.environment=pm.fromScene(new THREE.RoomEnvironment(),.04).texture}catch(e){}
@@ -334,16 +335,23 @@ function editForm(p){
     tree();select(p);persistMeta();toast('Đã lưu thông tin chi tiết')}}
 // Hình chiếu tự sinh từ lưới 3D (cho mô hình người dùng tải lên)
 const VIEWS=[['Đứng (Front)',[0,0,1]],['Bằng (Top)',[0,1,0]],['Cạnh (Right)',[1,0,0]],['Trục đo (Iso)',[1,.8,1]]];
+// Một bộ vẽ chụp dùng chung cho mọi hình chiếu (tạo mới mỗi lần sẽ vượt giới hạn WebGL của trình duyệt
+// và làm mất khung nhìn 3D chính).
+let snapR=null;const snapCache=new Map();
+function snapRenderer(){if(!snapR){snapR=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});snapR.setPixelRatio(1)}return snapR}
 function snap(p,dir,w=480,h=360){
+  const key=p?[p.id,dir.join(','),w,h].join('|'):null;if(key&&snapCache.has(key))return snapCache.get(key);
   const sc=new THREE.Scene();sc.background=new THREE.Color(0xffffff);
   const g=new THREE.Group();meshes.filter(m=>(!p||m.userData.part===p)&&m.visible!==false).forEach(m=>{m.updateWorldMatrix(true,false);
     const c=new THREE.Mesh(m.geometry,new THREE.MeshBasicMaterial({color:0xffffff,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}));c.applyMatrix4(m.matrixWorld);g.add(c);
-    const e=new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry,25),new THREE.LineBasicMaterial({color:0x000000}));e.applyMatrix4(m.matrixWorld);g.add(e)});
+    const eg=m.userData.edges||(m.userData.edges=new THREE.EdgesGeometry(m.geometry,25));
+    const e=new THREE.LineSegments(eg,new THREE.LineBasicMaterial({color:0x000000}));e.applyMatrix4(m.matrixWorld);g.add(e)});
   sc.add(g);const b=new THREE.Box3().setFromObject(g),c=b.getCenter(new THREE.Vector3()),r=b.getSize(new THREE.Vector3()).length()/2||1;
   const cm=new THREE.OrthographicCamera(-r*w/h,r*w/h,r,-r,-r*10,r*10);cm.position.copy(c).add(new THREE.Vector3(...dir).normalize().multiplyScalar(r*3));
   cm.up.set(...(dir[1]===1&&!dir[0]?[0,0,-1]:[0,1,0]));cm.lookAt(c);
-  const rr=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});rr.setSize(w,h);rr.render(sc,cm);
-  const url=rr.domElement.toDataURL('image/png');rr.dispose();return url}
+  const rr=snapRenderer();rr.setSize(w,h,false);rr.render(sc,cm);
+  const url=rr.domElement.toDataURL('image/png');
+  g.traverse(o=>{if(o.material)o.material.dispose()});if(key)snapCache.set(key,url);return url}
 function bbox(p){const b=new THREE.Box3();meshes.filter(m=>m.userData.part===p).forEach(m=>b.expandByObject(m));const s=b.getSize(new THREE.Vector3());return [s.x,s.y,s.z].map(v=>Math.round(v*10)/10)}
 function viewsHTML(p){const d=bbox(p);return `<div class="views">${VIEWS.slice(0,3).map(([n,v])=>`<figure><img alt="${n}" src="${snap(p,v,300,225)}"><figcaption>${n}</figcaption></figure>`).join('')}</div>
   <p class="note">Kích thước bao (Bounding box): ${d.join(' × ')} mm</p>`}
@@ -510,7 +518,7 @@ const PAL=[0x2f5bd3,0x13a88a,0xf0563f,0xf3a712,0x7c5cff,0x0ea5c6,0xe8467c,0x5f7d
 const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)};
 const UNIT={mm:1,m:1000,in:25.4};
 function blank(key,i){return {id:key+'#'+i,code:key,name:key,material:'',mass:'',designer:'',checker:'',rev:'',qty:0,color:PAL[i%PAL.length],tol:[],surf:'',note:''}}
-function adopt(obj,fname,ext){
+function adopt(obj,fname,ext){snapCache.clear();
   root.clear();meshes=[];PARTS=[];sel=null;exploded=false;
   let u=$('#unit').value;if(u==='auto')u=(ext==='glb'||ext==='gltf')?'m':'mm';
   const wrap=new THREE.Group();wrap.name='wrap';wrap.scale.setScalar(UNIT[u]);wrap.add(obj);root.add(wrap);applyUp();
@@ -567,7 +575,7 @@ async function handleFiles(list){let all=[...list];const zips=all.filter(f=>/\.z
   js.forEach(f=>f.text().then(t=>{try{applyMeta(JSON.parse(t));if(PARTS.length&&meshes.length){persistMeta();tree();select(sel);toast('Đã nạp thông tin từ '+f.name)}}catch(x){toast('File JSON không hợp lệ')}}));
   if(ms[0])loadFile(ms[0])}
 ['#file','#file2'].forEach(id=>$(id).onchange=e=>{handleFiles(e.target.files);e.target.value=''});
-$('#sample').onclick=()=>{PARTS=SAMPLE;exploded=0;$('#explode').value=0;build();ASM.name='Cụm trục truyền động';ASM.code='TD-01';ASM.designer='MinKuan';$('#sub').textContent='Trục truyền động TD-01 · mẫu';$('#welcome').hidden=true;fit();select(null)};
+$('#sample').onclick=()=>{snapCache.clear();PARTS=SAMPLE;exploded=0;$('#explode').value=0;build();ASM.name='Cụm trục truyền động';ASM.code='TD-01';ASM.designer='MinKuan';$('#sub').textContent='Trục truyền động TD-01 · mẫu';$('#welcome').hidden=true;fit();select(null)};
 
 // ---------- THÔNG TIN: nạp / lưu / nhớ trong trình duyệt ----------
 const KEYS=['code','partNumber','name','material','mass','designer','checker','rev','tol','surf','note'];
