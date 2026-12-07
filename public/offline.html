@@ -51,6 +51,8 @@ aside h2,.info h2{font:600 11.5px/1 Inter;color:var(--mute);margin:4px 6px 10px;
 .tree button{display:flex;width:100%;gap:10px;align-items:center;text-align:left;min-height:40px;padding:7px 10px;border:0;background:none;border-radius:10px;cursor:pointer;transition:background .15s}
 .tree button:hover{background:rgba(14,15,18,.05)}.tree button.on{background:#0e0f12;color:#fff}
 .tree i{width:11px;height:11px;border-radius:4px;flex:none;box-shadow:0 0 0 2px rgba(255,255,255,.8)}
+.tree .bv{margin-left:auto;font-size:10.5px;font-weight:600;padding:2px 6px;border-radius:6px;background:rgba(19,168,138,.14);color:#0b7a64}.tree button.on .bv{background:rgba(255,255,255,.2);color:#fff}
+.tree .bv+small{margin-left:6px}
 .tree small{margin-left:auto;opacity:.55;font-variant-numeric:tabular-nums}
 .tree .eye{padding:2px 4px;opacity:.45;font-size:12px}.tree .off{opacity:.42}.tree .off .eye{opacity:1}
 .tree button:first-child{font-weight:600}
@@ -153,9 +155,9 @@ input[type=range]{accent-color:#0e0f12}#explode{width:120px}#secPos{width:100px}
       <svg class="hero" viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a3f4b"/><stop offset="1" stop-color="#0e0f12"/></linearGradient><linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d9dde4"/></linearGradient></defs>
         <ellipse cx="60" cy="104" rx="34" ry="6" fill="#0e0f12" opacity=".12"/><path d="M60 14 98 36v44L60 102 22 80V36z" fill="url(#g2)" stroke="#0e0f12" stroke-width="2"/><path d="M60 14 98 36 60 58 22 36z" fill="#fff" stroke="#0e0f12" stroke-width="2"/><path d="M60 58v44L22 80V36z" fill="url(#g1)" stroke="#0e0f12" stroke-width="2"/><circle cx="79" cy="68" r="9" fill="none" stroke="#0e0f12" stroke-width="2"/></svg>
       <h2 id="wt">Mô hình Inventor của bạn, ngay trên web</h2>
-      <p id="wp">Bấm <b>MK Kit › Xuất cho Viewer</b> trong Inventor, rồi kéo file <b>.obj</b> và <b>.json</b> vào đây. Kèm bản vẽ <b>.pdf</b> nếu có.</p><div id="prog"></div>
+      <p id="wp">Bấm <b>MK Kit › Xuất cho Viewer</b> trong Inventor, rồi kéo file <b>…_MKViewer.zip</b> vào đây — mô hình, thông tin và bản vẽ từng chi tiết nằm sẵn trong đó.</p><div id="prog"></div>
       <div class="row"><label class="btn pri"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg>Chọn file<input id="file2" type="file" accept=".obj,.json,.pdf,.dwg,.dxf,.idw,.glb,.gltf,.stl,.ipt,.iam,.zip,.step,.stp" multiple hidden></label><button class="btn" id="sample">Xem mô hình mẫu</button></div>
-      <div class="zone">hoặc thả file vào bất kỳ đâu trên trang<div class="fmt"><span>.obj + .json</span><span>.pdf / .dwg bản vẽ</span><span>.glb</span><span>.stl</span></div></div>
+      <div class="zone">hoặc thả file vào bất kỳ đâu trên trang<div class="fmt"><span>…_MKViewer.zip</span><span>.obj + .json</span><span>.pdf / .dwg bản vẽ</span><span>.glb</span><span>.stl</span></div></div>
     </div></div>
     <div class="drop">Thả file vào đây</div>
   </div>
@@ -171,6 +173,7 @@ input[type=range]{accent-color:#0e0f12}#explode{width:120px}#secPos{width:100px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/environments/RoomEnvironment.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script>
 {
 // ---------- DỮ LIỆU MẪU (sau này thay bằng JSON xuất từ iProperties Inventor) ----------
@@ -264,7 +267,7 @@ function select(p){
   info(p)}
 function tree(){applyColors();
   $('#tree').innerHTML=`<button data-id=""><b>${esc(ASM.code)}</b>&nbsp;${esc(ASM.name)}</button>`+
-   PARTS.map(p=>`<button data-id="${esc(p.id)}" class="${p.hidden?'off':''}"><i style="background:#${(+p.color||0).toString(16).padStart(6,'0')}"></i>${esc(p.name)}<small>×${esc(p.qty)}</small><span class="eye" data-eye="${esc(p.id)}" title="Ẩn / hiện">${p.hidden?'◌':'●'}</span></button>`).join('');filterTree()}
+   PARTS.map(p=>`<button data-id="${esc(p.id)}" class="${p.hidden?'off':''}"><i style="background:#${(+p.color||0).toString(16).padStart(6,'0')}"></i>${esc(p.name)}${drawFor(p.code).length?'<span class="bv">Bản vẽ</span>':''}<small>×${esc(p.qty)}</small><span class="eye" data-eye="${esc(p.id)}" title="Ẩn / hiện">${p.hidden?'◌':'●'}</span></button>`).join('');filterTree()}
 function filterTree(){const q=$('#q').value.trim().toLowerCase();document.querySelectorAll('#tree button[data-id]').forEach(b=>{if(!b.dataset.id)return;const p=PARTS.find(x=>x.id===b.dataset.id);b.style.display=q&&!(p&&[p.name,p.code,p.partNumber,p.material].join(' ').toLowerCase().includes(q))?'none':''})}
 $('#q').oninput=filterTree;
 $('#tree').addEventListener('click',e=>{const eye=e.target.closest('[data-eye]');if(eye){const p=PARTS.find(x=>x.id===eye.dataset.eye);if(p){p.hidden=!p.hidden;tree();select(sel)}return}
@@ -542,10 +545,21 @@ function loadFile(file){
   else if(ext==='obj')new THREE.OBJLoader().load(url,o=>adopt(o,file.name,ext),undefined,fail);
   else if(ext==='stl')new THREE.STLLoader().load(url,geo=>{const m=new THREE.Mesh(geo);m.name=file.name.replace(/\.stl$/i,'');const g=new THREE.Group();g.add(m);adopt(g,file.name,ext)},undefined,fail);
   else toast('Định dạng chưa hỗ trợ: .'+ext)}
-function handleFiles(list){const all=[...list],DR=/\.(pdf|dwg|dxf|idw)$/i,fs=all.filter(f=>!DR.test(f.name)),js=fs.filter(f=>/\.json$/i.test(f.name)),ms=fs.filter(f=>!/\.json$/i.test(f.name));
+async function unzipAll(zips){const out=[];
+  for(const z of zips){try{toast('Đang giải nén '+z.name+'…');const zip=await JSZip.loadAsync(z);
+    for(const e of Object.values(zip.files)){if(e.dir||/(^|\/)(__MACOSX|OldVersions)\//i.test(e.name))continue;
+      const nm=e.name.split('/').pop(),b=await e.async('arraybuffer');out.push(new File([b],nm,{type:/\.pdf$/i.test(nm)?'application/pdf':/\.json$/i.test(nm)?'application/json':'application/octet-stream'}))}}
+    catch(err){toast('Không đọc được '+z.name)}}
+  return out}
+async function handleFiles(list){let all=[...list];const zips=all.filter(f=>/\.zip$/i.test(f.name));
+  if(zips.length){all=all.filter(f=>!/\.zip$/i.test(f.name)).concat(await unzipAll(zips));
+    if(!all.some(f=>/\.(obj|glb|gltf|stl|json)$/i.test(f.name))&&all.some(f=>/\.(ipt|iam|idw)$/i.test(f.name))){
+      $('#welcome').hidden=false;$('#wt').textContent='Đây là gói Pack and Go gốc';
+      $('#wp').innerHTML='Trình duyệt không đọc được file .ipt / .iam / .idw. Mở file .iam trong thư mục Pack and Go bằng Inventor, bấm <b>MK Kit › Xuất cho Viewer</b>, rồi kéo file <b>…_MKViewer.zip</b> vào đây.';return}}
+  const DR=/\.(pdf|dwg|dxf|idw)$/i,fs=all.filter(f=>!DR.test(f.name)),js=fs.filter(f=>/\.json$/i.test(f.name)),ms=fs.filter(f=>!/\.json$/i.test(f.name));
   all.filter(f=>DR.test(f.name)).forEach(f=>{const ext=f.name.split('.').pop().toLowerCase(),base=f.name.replace(/\.[^.]+$/,'').replace(/[_\s-]*ban\s*ve$/i,'').toLowerCase().replace(/[\s_]+/g,'');
     DRAW.push({name:f.name,ext,base,url:URL.createObjectURL(f)});toast('Đã thêm bản vẽ '+f.name)});
-  if(!ms.length&&all.some(f=>DR.test(f.name)))info(sel);
+  if(!ms.length&&all.some(f=>DR.test(f.name))){tree();info(sel)}
   js.forEach(f=>f.text().then(t=>{try{applyMeta(JSON.parse(t));if(PARTS.length&&meshes.length){persistMeta();tree();select(sel);toast('Đã nạp thông tin từ '+f.name)}}catch(x){toast('File JSON không hợp lệ')}}));
   if(ms[0])loadFile(ms[0])}
 ['#file','#file2'].forEach(id=>$(id).onchange=e=>{handleFiles(e.target.files);e.target.value=''});

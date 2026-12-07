@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using System.Text;
 using Inventor;
@@ -75,10 +76,10 @@ namespace MKKit
             var enc = new UTF8Encoding(false);
             File.WriteAllText(baseName + ".obj", obj.ToString(), enc);
             File.WriteAllText(baseName + ".json", BuildJson(doc, parts), enc);
-            string drawMsg = ExportDrawing(app, doc, baseName);
+            string drawMsg = ExportPackage(app, doc, parts, baseName);
 
             if (Dialog.YesNo($"Đã xuất {parts.Count} chi tiết, {_bodies} khối" + (_failed > 0 ? $" ({_failed} khối lỗi)" : "") + $":\n{baseName}.obj\n{baseName}.json\n{drawMsg}\n\nMở thư mục chứa file?"))
-                System.Diagnostics.Process.Start("explorer.exe", "/select,\"" + baseName + ".obj\"");
+                System.Diagnostics.Process.Start("explorer.exe", "/select,\"" + baseName + "_MKViewer.zip\"");
         }
 
         // Goi CalculateFacets qua IDispatch voi mang khoi tao san, truyen ByRef (giong VB/iLogic).
@@ -112,19 +113,39 @@ namespace MKKit
             return r;
         }
 
-        // Neu co ban ve cung ten (.idw / .dwg Inventor) canh file mo hinh: xuat PDF de xem tren web
+        // ---------- Ban ve: tim .idw/.dwg cua tung chi tiet (ca trong thu muc Pack and Go), xuat PDF ----------
         const string PdfAddinId = "{0AC6FD96-2F4D-42CE-8BE0-8AEA580399E4}";
-        static string ExportDrawing(Inventor.Application app, Document model, string baseName)
+
+        static string FindDrawing(string name, IEnumerable<string> dirs, string rootDir)
         {
-            string src = new[] { ".idw", ".dwg" }.Select(e => baseName + e).FirstOrDefault(File.Exists);
-            if (src == null) return "(Không có bản vẽ .idw/.dwg cùng tên — web sẽ tự sinh bản vẽ.)";
+            foreach (var dir in dirs.Where(Directory.Exists).Distinct(StringComparer.OrdinalIgnoreCase))
+                foreach (var ext in new[] { ".idw", ".dwg" })
+                {
+                    string f = Path.Combine(dir, name + ext);
+                    if (File.Exists(f)) return f;
+                }
+            // Pack and Go: ban ve co the nam o thu muc con
+            try
+            {
+                foreach (var ext in new[] { ".idw", ".dwg" })
+                {
+                    var f = Directory.EnumerateFiles(rootDir, name + ext, SearchOption.AllDirectories).FirstOrDefault();
+                    if (f != null) return f;
+                }
+            }
+            catch { }
+            return null;
+        }
+
+        static bool DrawingToPdf(Inventor.Application app, string src, string pdf)
+        {
             Document drw = null; bool opened = false;
             try
             {
                 foreach (Document d in app.Documents)
                     if (string.Equals(d.FullFileName, src, StringComparison.OrdinalIgnoreCase)) { drw = d; break; }
                 if (drw == null) { drw = app.Documents.Open(src, false); opened = true; }
-                if (drw.DocumentType != DocumentTypeEnum.kDrawingDocumentObject) return "(" + Path.GetFileName(src) + " không phải bản vẽ Inventor.)";
+                if (drw.DocumentType != DocumentTypeEnum.kDrawingDocumentObject) return false;
                 var addin = (TranslatorAddIn)app.ApplicationAddIns.get_ItemById(PdfAddinId);
                 if (!addin.Activated) addin.Activate();
                 var ctx = app.TransientObjects.CreateTranslationContext();
@@ -136,16 +157,53 @@ namespace MKKit
                     try { opts.set_Value("Sheet_Range", PrintRangeEnum.kPrintAllSheets); } catch { }
                 }
                 var data = app.TransientObjects.CreateDataMedium();
-                data.FileName = baseName + "_banve.pdf";
+                data.FileName = pdf;
                 addin.SaveCopyAs(drw, ctx, opts, data);
-                return "Bản vẽ: " + data.FileName;
+                return File.Exists(pdf);
             }
             catch (Exception ex)
             {
-                StandardAddInServer.Log("ExportDrawing: " + ex);
-                return "(Xuất PDF bản vẽ lỗi: " + ex.Message + ")";
+                StandardAddInServer.Log("DrawingToPdf " + src + ": " + ex);
+                return false;
             }
             finally { if (opened && drw != null) try { drw.Close(true); } catch { } }
+        }
+
+        /// Xuat ban ve cua ca cum + tung chi tiet, dong goi .obj + .json + PDF vao <Ten>_MKViewer.zip
+        static string ExportPackage(Inventor.Application app, Document root, Dictionary<string, Document> parts, string baseName)
+        {
+            string rootDir = Path.GetDirectoryName(root.FullFileName);
+            string tmp = Path.Combine(Path.GetTempPath(), "MKKit_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tmp);
+            var targets = new List<(string key, Document d)> { (Key(root), root) };
+            foreach (var kv in parts)
+            {
+                string k = kv.Key.Split('/')[0];
+                if (!targets.Any(t => t.key.Equals(k, StringComparison.OrdinalIgnoreCase))) targets.Add((k, kv.Value));
+            }
+            int found = 0, ok = 0;
+            foreach (var (key, d) in targets)
+            {
+                string name = Path.GetFileNameWithoutExtension(d.FullFileName);
+                string src = FindDrawing(name, new[] { Path.GetDirectoryName(d.FullFileName), rootDir }, rootDir);
+                if (src == null) continue;
+                found++;
+                if (DrawingToPdf(app, src, Path.Combine(tmp, key + "_banve.pdf"))) ok++;
+            }
+            string zip = baseName + "_MKViewer.zip";
+            try
+            {
+                if (File.Exists(zip)) File.Delete(zip);
+                using (var z = System.IO.Compression.ZipFile.Open(zip, System.IO.Compression.ZipArchiveMode.Create))
+                {
+                    z.CreateEntryFromFile(baseName + ".obj", Path.GetFileName(baseName) + ".obj");
+                    z.CreateEntryFromFile(baseName + ".json", Path.GetFileName(baseName) + ".json");
+                    foreach (var f in Directory.GetFiles(tmp, "*.pdf")) z.CreateEntryFromFile(f, Path.GetFileName(f));
+                }
+            }
+            catch (Exception ex) { StandardAddInServer.Log("Zip: " + ex); return "(Đóng gói zip lỗi: " + ex.Message + ")"; }
+            finally { try { Directory.Delete(tmp, true); } catch { } }
+            return $"Gói cho web: {zip}\nBản vẽ: {ok}/{targets.Count} (tìm thấy {found} file .idw/.dwg)";
         }
 
         static int _bodies, _failed;
