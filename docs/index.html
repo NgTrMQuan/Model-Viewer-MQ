@@ -37,6 +37,7 @@ header{position:absolute;z-index:9;left:16px;right:16px;top:14px;display:flex;al
 .brand{display:flex;align-items:center;gap:10px;margin-right:auto}
 .logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(145deg,#2a2d35,#0e0f12);display:grid;place-items:center;box-shadow:0 6px 14px -6px rgba(0,0,0,.6)}
 .logo svg{width:20px;height:20px;stroke:#fff;fill:none;stroke-width:1.6;stroke-linejoin:round}
+@media(min-width:861px) and (max-width:1640px){header .btn:not(.pri):not(#authBtn):not(#liveChip):not(select){font-size:0;gap:0;padding-left:10px;padding-right:10px}header .btn:not(.pri):not(#authBtn):not(#liveChip) span{font-size:13px}}
 header h1{font:600 17px/1.1 'Inter Tight',sans-serif;margin:0;letter-spacing:-.01em}
 header h1 span{display:block;font:400 12.5px/1.3 Inter;color:var(--mute);margin-top:2px;max-width:42vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* khung chính: viewport tràn */
@@ -121,6 +122,11 @@ input[type=range]{accent-color:#0e0f12}#explode{width:120px}#secPos{width:100px}
 .sheet.vec{padding:4px;cursor:zoom-in}.sheet.vec svg{display:block;width:100%;height:auto}
 .modal{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:20px;background:rgba(14,15,18,.35);backdrop-filter:blur(4px)}
 .modal[hidden]{display:none}
+.pclose{position:absolute;top:8px;right:8px;z-index:6;width:28px;height:28px;display:grid;place-items:center;border-radius:8px;border:1px solid var(--line);background:var(--glass2);color:var(--ink);cursor:pointer}.pclose:hover{background:rgba(127,127,127,.18)}
+#infoX{position:absolute;top:94px;right:24px}#infoX[hidden],.ptab[hidden]{display:none}
+.ptab{position:absolute;z-index:6;top:86px;display:flex;align-items:center;gap:6px;padding:8px 12px;border-radius:12px;cursor:pointer;font:600 12.5px Inter,sans-serif;color:var(--ink)}#treeTab{left:16px}#infoTab{right:16px}
+body.noTree aside{display:none}body.noInfo .info{display:none}
+.pin i small{display:block;opacity:.7;font-style:normal;margin-top:2px}
 .shrow{display:flex;gap:8px;margin:10px 0}.shrow input{flex:1;min-width:0;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(127,127,127,.08);color:var(--ink);font:13px ui-monospace,monospace}
 #liveChip{gap:8px}#liveChip i{width:8px;height:8px;border-radius:50%;background:#e5484d;box-shadow:0 0 0 0 rgba(229,72,77,.6);animation:lp 1.6s infinite}@keyframes lp{70%{box-shadow:0 0 0 8px rgba(229,72,77,0)}100%{box-shadow:0 0 0 0 rgba(229,72,77,0)}}
 #livePanel{position:fixed;right:18px;bottom:96px;width:340px;max-height:min(560px,calc(100vh - 200px));z-index:30;display:flex;flex-direction:column;padding:14px;gap:10px}#livePanel[hidden]{display:none}
@@ -221,9 +227,9 @@ input[type=range]{accent-color:#0e0f12}#explode{width:120px}#secPos{width:100px}
   <label class="btn pri"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg>Tải mô hình lên<input id="file" type="file" accept=".obj,.json,.pdf,.dwg,.dxf,.idw,.glb,.gltf,.stl,.ipt,.iam,.zip,.step,.stp" multiple hidden></label>
 </header>
 <div class="main">
-  <aside class="glass"><h2>CÂY LẮP RÁP</h2><input id="q" type="search" placeholder="Tìm chi tiết, mã, vật liệu…" aria-label="Tìm chi tiết"><div class="tree" id="tree"></div></aside>
+  <aside class="glass"><button class="pclose" id="treeX" title="Đóng cây lắp ráp" aria-label="Đóng cây lắp ráp"><svg viewBox="0 0 24 24" width="14" height="14"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button><h2>CÂY LẮP RÁP</h2><input id="q" type="search" placeholder="Tìm chi tiết, mã, vật liệu…" aria-label="Tìm chi tiết"><div class="tree" id="tree"></div></aside>
   <div class="vp" id="vp">
-    <div class="hint">Trái: xoay · Phải: dịch · Lăn: zoom · Click: chọn · <b id="ver">v2.0 (07/12 17:40)</b></div>
+    <div class="hint">Trái: xoay · Phải: dịch · Lăn: zoom · Click: chọn · <b id="ver">v2.1 (07/12 17:50)</b></div>
     <div id="mlabel"></div>
     <div id="pins"></div>
     <div id="notePop" class="glass" hidden><textarea id="noteTxt" rows="3" placeholder="Nhập ghi chú… (vd: kiểm tra lại dung sai lỗ Ø25)" aria-label="Nội dung ghi chú"></textarea><div class="acts"><button class="btn" id="noteCancel">Huỷ</button><button class="btn pri" id="noteSave">Lưu ghi chú</button></div></div>
@@ -256,6 +262,7 @@ input[type=range]{accent-color:#0e0f12}#explode{width:120px}#secPos{width:100px}
     </div></div>
     <div class="drop">Thả file vào đây</div>
   </div>
+  <button class="pclose" id="infoX" title="Đóng bảng thông tin" aria-label="Đóng bảng thông tin"><svg viewBox="0 0 24 24" width="14" height="14"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button><button class="ptab glass" id="treeTab" hidden>☰ Cây lắp ráp</button><button class="ptab glass" id="infoTab" hidden>ⓘ Thông tin</button>
   <section class="info glass" id="info"><div class="empty">Chọn một chi tiết để xem thông tin kỹ thuật.</div></section>
 </div>
 </div>
@@ -734,7 +741,8 @@ $('#drwClose').onclick=()=>$('#drwModal').hidden=true;$('#drwSvg').onclick=()=>d
 let noting=false,NOTES=[],pendingHit=null;
 const noteKey=()=>'mkv:notes:'+(ASM.code||'x');
 function saveNotes(){try{localStorage.setItem(noteKey(),JSON.stringify(NOTES))}catch(e){}}
-function loadNotes(){try{NOTES=JSON.parse(localStorage.getItem(noteKey())||'[]')}catch(e){NOTES=[]}renderPins()}
+function loadNotes(){try{NOTES=JSON.parse(localStorage.getItem(noteKey())||'[]')}catch(e){NOTES=[]}NOTES.forEach(n=>n.id=n.id||nid());renderPins();if(typeof LIVE!=='undefined'&&LIVE)liveNote('req')}
+const nid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
 $('#noteBtn').onclick=()=>{noting=!noting;$('#noteBtn').classList.toggle('on',noting);if(noting){measuring=false;$('#measure').classList.remove('on');clearMeasure();toast('Bấm vào vị trí trên mô hình để ghim ghi chú')}else closeNote()};
 function openNote(hit,e){const m=hit.object,mi=meshes.indexOf(m);if(mi<0)return;
   pendingHit={mi,local:m.worldToLocal(hit.point.clone()).toArray(),part:m.userData.part.id,pname:m.userData.part.name};
@@ -744,10 +752,10 @@ function openNote(hit,e){const m=hit.object,mi=meshes.indexOf(m);if(mi<0)return;
 function closeNote(){$('#notePop').hidden=true;pendingHit=null}
 $('#noteCancel').onclick=closeNote;
 $('#noteSave').onclick=()=>{const t=$('#noteTxt').value.trim();if(!t||!pendingHit)return closeNote();
-  NOTES.push({...pendingHit,text:t,time:new Date().toLocaleString('vi-VN')});saveNotes();closeNote();renderPins();if(!sel)info(null);toast('Đã ghim ghi chú #'+NOTES.length)};
+  const nn={...pendingHit,id:nid(),text:t,time:new Date().toLocaleString('vi-VN'),by:(sbUser?myName():'')};NOTES.push(nn);saveNotes();liveNote('add',nn);closeNote();renderPins();if(!sel)info(null);toast('Đã ghim ghi chú #'+NOTES.length)};
 $('#noteTxt').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey))$('#noteSave').click();if(e.key==='Escape')closeNote()});
-function renderPins(){$('#pins').innerHTML=NOTES.map((n,i)=>`<div class="pin" data-i="${i}"><i>${esc(n.text)}\n— ${esc(n.pname||'')}<button class="pdel" data-pdel="${i}" aria-label="Xoá ghi chú ${i+1}">Xoá ghi chú</button></i><b><span>${i+1}</span></b></div>`).join('')}
-function delNote(i){if(!NOTES[i])return;NOTES.splice(i,1);saveNotes();renderPins();info(sel);toast('Đã xoá ghi chú')}
+function renderPins(){$('#pins').innerHTML=NOTES.map((n,i)=>`<div class="pin" data-i="${i}"><i>${esc(n.text)}\n— ${esc(n.pname||'')}${n.by?'<small>✎ '+esc(n.by)+'</small>':''}<button class="pdel" data-pdel="${i}" aria-label="Xoá ghi chú ${i+1}">Xoá ghi chú</button></i><b><span>${i+1}</span></b></div>`).join('')}
+function delNote(i){if(!NOTES[i])return;liveNote('del',{id:NOTES[i].id});NOTES.splice(i,1);saveNotes();renderPins();info(sel);toast('Đã xoá ghi chú')}
 $('#pins').addEventListener('click',e=>{const d=e.target.closest('[data-pdel]');if(d){e.stopPropagation();delNote(+d.dataset.pdel);return}
   const el=e.target.closest('.pin');if(!el)return;const n=NOTES[+el.dataset.i];el.classList.toggle('open');
   const p=n&&PARTS.find(x=>x.id===n.part);if(p&&sel!==p)select(p)});
@@ -758,10 +766,10 @@ function placePins(){if(!NOTES.length)return;const W=vp.clientWidth,H=vp.clientH
     el.classList.toggle('dim',!!sel&&sel.id!==n.part)})}
 function notesHTML(part){const L=NOTES.map((n,i)=>[n,i]).filter(([n])=>!part||n.part===part.id);
   if(!L.length)return part?'':'<h2>Ghi chú (Markup)</h2><p class="note">Bấm <b>Ghi chú</b> ở thanh công cụ rồi bấm lên mô hình để ghim ghi chú.</p>';
-  return `<h2>Ghi chú (${L.length})</h2><ul class="nlist">${L.map(([n,i])=>`<li><span class="no">${i+1}</span><span class="tx" data-go="${i}">${esc(n.text)}<small>${esc(n.pname||'')} · ${esc(n.time||'')}</small></span><button data-del="${i}" aria-label="Xoá ghi chú ${i+1}">Xoá</button></li>`).join('')}</ul>
+  return `<h2>Ghi chú (${L.length})</h2><ul class="nlist">${L.map(([n,i])=>`<li><span class="no">${i+1}</span><span class="tx" data-go="${i}">${esc(n.text)}<small>${esc(n.pname||'')} · ${esc(n.time||'')}${n.by?' · '+esc(n.by):''}</small></span><button data-del="${i}" aria-label="Xoá ghi chú ${i+1}">Xoá</button></li>`).join('')}</ul>
    ${part?'':'<div class="acts"><button class="btn" id="noteJson">Tải ghi chú (.json)</button><button class="btn" id="noteClear">Xoá tất cả</button></div>'}`}
 function bindNotes(){document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>delNote(+b.dataset.del));
-  const all=$('#noteClear');if(all)all.onclick=()=>{NOTES=[];saveNotes();renderPins();info(sel);toast('Đã xoá tất cả ghi chú')};
+  const all=$('#noteClear');if(all)all.onclick=()=>{NOTES=[];liveNote('clear');saveNotes();renderPins();info(sel);toast('Đã xoá tất cả ghi chú')};
   document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const n=NOTES[+b.dataset.go],p=PARTS.find(x=>x.id===n.part);if(p){select(p);zoomTo(p)}});
   const j=$('#noteJson');if(j)j.onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({assembly:ASM.code,notes:NOTES},null,2)],{type:'application/json'}));a.download=(ASM.code||'ghi-chu')+'_ghichu.json';a.click()}}
 
@@ -1178,8 +1186,9 @@ function joinLive(sid){if(LIVE&&LIVE.sid===sid)return showLive(true);leaveLive()
       [...CURS.keys()].forEach(k=>{if(!LIVE.people[k]){CURS.get(k).el.remove();CURS.delete(k)}});drawPeople()})
     .on('broadcast',{event:'cur'},({payload:p})=>moveCur(p))
     .on('broadcast',{event:'cmt'},({payload:c})=>{if(!LIVE.comments.some(x=>x.id===c.id)){LIVE.comments.push(c);drawCmts(true)}})
+    .on('broadcast',{event:'note'},({payload:p})=>onLiveNote(p))
     .on('broadcast',{event:'cmtdel'},({payload:p})=>{LIVE.comments=LIVE.comments.filter(x=>x.id!==p.id);drawCmts()})
-    .subscribe(async s=>{if(s==='SUBSCRIBED'){await ch.track({name:myName(),color:colOf(sbUser.id),at:Date.now()});toast('Đã vào phiên trực tiếp')}
+    .subscribe(async s=>{if(s==='SUBSCRIBED'){await ch.track({name:myName(),color:colOf(sbUser.id),at:Date.now()});toast('Đã vào phiên trực tiếp');liveNote('req');liveNote('sync')}
       else if(s==='CHANNEL_ERROR'||s==='TIMED_OUT')toast('Không kết nối được phiên trực tiếp')});
   loadCmts();showLive(true);$('#liveChip').hidden=false}
 function leaveLive(){if(!LIVE)return;try{sb.removeChannel(LIVE.ch)}catch(e){}LIVE=null;CURS.forEach(c=>c.el.remove());CURS.clear();showLive(false);$('#liveChip').hidden=true}
@@ -1223,6 +1232,19 @@ $('#cmtForm').onsubmit=async e=>{e.preventDefault();if(!LIVE)return;const tx=$('
 $('#cmtTxt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#cmtForm').requestSubmit()}});
 $('#cmtTxt').addEventListener('focus',cmtCtx);setInterval(()=>{if(LIVE&&!$('#livePanel').hidden)cmtCtx()},800);
 $('#liveChip').onclick=()=>showLive($('#livePanel').hidden);$('#liveMin').onclick=()=>showLive(false);
+function liveNote(op,n){if(!LIVE||!LIVE.ch)return;try{LIVE.ch.send({type:'broadcast',event:'note',payload:{op,n:op==='sync'?NOTES:n,from:sbUser.id}})}catch(e){}}
+function onLiveNote(p){const before=NOTES.length;
+  if(p.op==='req'){liveNote('sync');return}
+  if(p.op==='add'&&p.n&&!NOTES.some(x=>x.id===p.n.id)){NOTES.push(p.n);toast('📌 '+(p.n.by||'Ai đó')+' ghim ghi chú: '+String(p.n.text).slice(0,40))}
+  else if(p.op==='del')NOTES=NOTES.filter(x=>x.id!==(p.n&&p.n.id));
+  else if(p.op==='clear')NOTES=[];
+  else if(p.op==='sync'&&Array.isArray(p.n))p.n.forEach(n=>{if(n&&n.id&&!NOTES.some(x=>x.id===n.id))NOTES.push(n)});
+  else return;saveNotes();renderPins();info(sel)}
+function panel(which,on){document.body.classList.toggle(which==='tree'?'noTree':'noInfo',!on);
+  $(which==='tree'?'#treeTab':'#infoTab').hidden=on;if(which==='info')$('#infoX').hidden=!on;try{localStorage.setItem('mkv:p:'+which,on?'1':'0')}catch(e){}}
+$('#treeX').onclick=()=>panel('tree',false);$('#treeTab').onclick=()=>panel('tree',true);
+$('#infoX').onclick=()=>panel('info',false);$('#infoTab').onclick=()=>panel('info',true);
+try{if(localStorage.getItem('mkv:p:tree')==='0')panel('tree',false);if(localStorage.getItem('mkv:p:info')==='0')panel('info',false)}catch(e){}
 $('#liveLeave').onclick=()=>{leaveLive();toast('Đã rời phiên trực tiếp')};
 $('#liveLink').onclick=async()=>{if(!LIVE)return;try{await navigator.clipboard.writeText(shareURL(LIVE.sid));toast('Đã sao chép liên kết chia sẻ')}catch(e){toast(shareURL(LIVE.sid))}};
 
