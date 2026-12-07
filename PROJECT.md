@@ -5,7 +5,7 @@
 | Mục | Giá trị |
 |---|---|
 | Chủ dự án | MinKuan (NgTrMQuan) |
-| Phiên bản hiện tại | **v1.5.2** (07/12/2026) |
+| Phiên bản hiện tại | **v1.5.3** (07/12/2026) |
 | Mã nguồn | https://github.com/NgTrMQuan/Model-Viewer-MQ (nhánh `main`) |
 | Trang dùng ngay | https://ngtrmquan.github.io/Model-Viewer-MQ/ |
 | Nền tảng | Trình duyệt (Three.js r128) + add-in Inventor (C# .NET 8) + máy chủ Node.js tuỳ chọn (APS) |
@@ -179,7 +179,7 @@ Tự build: cài **.NET 8 SDK** → `CAI_DAT.bat`. Build trên Linux/CI cần in
 | v1.2 | Tính năng kiểu BIM cho cơ khí: bản vẽ vector A3, mô phỏng lắp ráp, BOM + CSV, thuyết minh, khám phá |
 | v1.3 | Mặt cắt tô màu + cao độ, ghi chú markup, nền tối |
 | v1.4 | Đo có bắt điểm (đỉnh, trung điểm, tâm Ø/R, cạnh) |
-| v1.5.1–v1.5.2 | Xoá ghi chú trên ghim/thẻ chi tiết/xoá tất cả; ô Đơn vị = đơn vị hiển thị (mm/cm/m/inch) cho mọi số đo, đơn vị file tự nhận |
+| v1.5.1–v1.5.3 | Nhãn đo chỉ hiện giá trị + dung sai (iProperties hoặc ISO 2768-m); Xoá ghi chú trên ghim/thẻ chi tiết/xoá tất cả; ô Đơn vị = đơn vị hiển thị (mm/cm/m/inch) cho mọi số đo, đơn vị file tự nhận |
 | v1.5 | Bấm chi tiết = chỉ hiện chi tiết, bấm lại = hiện toàn bộ; Esc huỷ từng bước; lắp ráp logic (tháo rời ngược + kiểm tra va chạm + liên kết với nền) |
 
 ---

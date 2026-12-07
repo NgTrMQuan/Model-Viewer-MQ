@@ -194,7 +194,7 @@ input[type=range]{accent-color:#0e0f12}#explode{width:120px}#secPos{width:100px}
 <div class="main">
   <aside class="glass"><h2>CÂY LẮP RÁP</h2><input id="q" type="search" placeholder="Tìm chi tiết, mã, vật liệu…" aria-label="Tìm chi tiết"><div class="tree" id="tree"></div></aside>
   <div class="vp" id="vp">
-    <div class="hint">Trái: xoay · Phải: dịch · Lăn: zoom · Click: chọn · <b id="ver">v1.5.2 (07/12 18:30)</b></div>
+    <div class="hint">Trái: xoay · Phải: dịch · Lăn: zoom · Click: chọn · <b id="ver">v1.5.3 (07/12 18:45)</b></div>
     <div id="mlabel"></div>
     <div id="pins"></div>
     <div id="notePop" class="glass" hidden><textarea id="noteTxt" rows="3" placeholder="Nhập ghi chú… (vd: kiểm tra lại dung sai lỗ Ø25)" aria-label="Nội dung ghi chú"></textarea><div class="acts"><button class="btn" id="noteCancel">Huỷ</button><button class="btn pri" id="noteSave">Lưu ghi chú</button></div></div>
@@ -767,7 +767,7 @@ function snapAt(e){const r=ren.domElement.getBoundingClientRect(),mx=e.clientX-r
   if(!b){let best=null;S.segs.forEach(([i,j])=>{const A=sc(S.pts[i]),B=sc(S.pts[j]),dx=B.x-A.x,dy=B.y-A.y,L=dx*dx+dy*dy;if(!L)return;
       const t=Math.max(0,Math.min(1,((mx-A.x)*dx+(my-A.y)*dy)/L)),d=Math.hypot(A.x+t*dx-mx,A.y+t*dy-my);
       if(d<8&&(!best||d<best.d))best={p:A.w.clone().lerp(B.w,t),d,type:'edge'}});b=best}
-  return b||{p:hit.point.clone(),type:'face'}}
+  const res=b||{p:hit.point.clone(),type:'face'};res.part=m.userData.part;return res}
 let snapRaf=0;
 ren.domElement.addEventListener('pointermove',e=>{if(!measuring){snapEl.style.display='none';return}if(snapRaf)return;
   snapRaf=requestAnimationFrame(()=>{snapRaf=0;snapCur=snapAt(e);if(!snapCur){snapEl.style.display='none';return}
@@ -787,12 +787,23 @@ $('#unit').onchange=()=>{try{localStorage.setItem('mkv:dunit',$('#unit').value)}
 function measurePick(pt,sp){const r=new THREE.Box3().setFromObject(root).getSize(new THREE.Vector3()).length()||100;
   if(mPts.length===2)clearMeasure();mPts.push(pt.clone());mPts.info=mPts.info||[];mPts.info.push(sp||{type:'face'});
   const dot=new THREE.Mesh(new THREE.SphereGeometry(r*.005,16,12),new THREE.MeshBasicMaterial({color:0xe63946,depthTest:false}));dot.renderOrder=9;dot.position.copy(pt);mGroup.add(dot);
-  if(sp&&sp.r&&mPts.length===1){mLabelPos=pt.clone();$('#mlabel').textContent=(sp.arc?'R ':'Ø ')+len(sp.arc?sp.r:sp.r*2)+' — bấm điểm thứ 2 để đo khoảng cách';$('#mlabel').style.display='block'}
+  if(sp&&sp.r&&mPts.length===1){mLabelPos=pt.clone();const v=sp.arc?sp.r:sp.r*2,sym=sp.arc?'R':'Ø';
+    $('#mlabel').textContent=`${sym}${len(v)} · ${tolText(v,[sp.part],sym)}`;$('#mlabel').style.display='block'}
   if(mPts.length===2){const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints(mPts),new THREE.LineBasicMaterial({color:0xe63946,depthTest:false}));l.renderOrder=9;mGroup.add(l);
     const d=mPts[0].distanceTo(mPts[1]),v=mPts[1].clone().sub(mPts[0]),I=mPts.info;
     mLabelPos=mPts[0].clone().add(mPts[1]).multiplyScalar(.5);
-    const kind=I.map(x=>SNAPNAME[x.type]).join(' → '),dia=I.filter(x=>x.r).map(x=>(x.arc?'R':'Ø')+fmt(x.arc?x.r:x.r*2)).join(', ');
-    $('#mlabel').textContent=`${len(d)} · ΔX ${fmt(Math.abs(v.x))} · ΔY ${fmt(Math.abs(v.y))} · ΔZ ${fmt(Math.abs(v.z))}${dia?' · '+dia:''}  (${kind})`;$('#mlabel').style.display='block'}}
+    const parts=[...new Set(I.map(x=>x.part).filter(Boolean))];
+    $('#mlabel').textContent=`${len(d)} · ${tolText(d,parts,'')}`;$('#mlabel').style.display='block'}}
+// Dung sai cho kích thước vừa đo: ưu tiên dung sai khai báo trong iProperties (Custom "Dung sai…") khớp kích thước danh nghĩa,
+// nếu không có thì dùng dung sai chung ISO 2768-1 cấp m (trung bình).
+const ISO2768M=[[3,.1],[6,.1],[30,.2],[120,.3],[400,.5],[1000,.8],[2000,1.2],[4000,2]];
+function nominal(v){const r=Math.round(v);return Math.abs(v-r)<.06?String(r):(Math.round(v*10)/10).toString()}
+function tolText(v,parts,sym){const nom=nominal(v),re=new RegExp('(^|[^\\d.,])'+nom.replace('.','[.,]')+'(?![\\d.,]*\\d)');
+  for(const p of parts||[])for(const r of (p&&p.tol)||[]){const txt=(r[0]||'')+' '+(r[1]||'');
+    if(re.test(txt))return `${r[1]}${r[2]?' ('+r[2]+')':''} — theo ${esc0(r[0])}`}
+  if(v<.5)return 'dung sai chung: —';const t=(ISO2768M.find(([m])=>v<=m)||ISO2768M[ISO2768M.length-1])[1];
+  return `±${fmt(t)} ${du().s} (dung sai chung ISO 2768-m)`}
+const esc0=s=>String(s||'');
 let mLabelPos=null;
 function placeLabel(){if(!mLabelPos||$('#mlabel').style.display==='none')return;const p=mLabelPos.clone().project(cam);
   $('#mlabel').style.left=((p.x+1)/2*vp.clientWidth)+'px';$('#mlabel').style.top=((1-p.y)/2*vp.clientHeight)+'px'}
