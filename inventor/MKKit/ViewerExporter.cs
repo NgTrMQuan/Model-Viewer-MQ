@@ -56,7 +56,7 @@ namespace MKKit
                 int i = 0;
                 foreach (SurfaceBody body in prt.ComponentDefinition.SurfaceBodies)
                 {
-                    if (!body.Visible) continue;
+                    // Xuat ca khoi dang an de du so khoi nhu muc Solid Bodies
                     i++;
                     string bname = string.IsNullOrWhiteSpace(body.Name) ? "Body" + i : body.Name;
                     string code = file + "/" + bname.Replace(' ', '_');
