@@ -140,6 +140,11 @@ input[type=range]{accent-color:#0e0f12}#explode{width:120px}#secPos{width:100px}
 .nlist{list-style:none;padding:0;margin:6px 0 16px}.nlist li{display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}
 .nlist .no{flex:none;width:22px;height:22px;border-radius:50%;background:#f3a712;color:#0e0f12;font:700 11px/22px Inter;text-align:center}
 .nlist .tx{flex:1;cursor:pointer}.nlist small{display:block;color:var(--mute);font-size:11.5px}.nlist button{border:0;background:none;color:var(--mute);cursor:pointer;font-size:12px;padding:2px 4px}
+/* bắt điểm */
+#snap{position:absolute;z-index:4;pointer-events:none;display:none;align-items:center;gap:6px;transform:translate(-11px,-11px)}
+#snap b{display:grid;place-items:center;width:22px;height:22px;border-radius:6px;background:#fff;border:2px solid #e63946;color:#e63946;font:700 13px/1 Inter;box-shadow:0 4px 10px -4px rgba(0,0,0,.4)}
+#snap.s-center b{border-radius:50%;border-color:#2f5bd3;color:#2f5bd3}#snap.s-mid b{border-color:#13a88a;color:#13a88a}#snap.s-face b{width:12px;height:12px;border-width:2px;transform:translate(5px,5px)}
+#snap span{background:#0e0f12;color:#fff;font-size:11.5px;padding:3px 7px;border-radius:7px;white-space:nowrap;font-variant-numeric:tabular-nums}
 /* nền tối */
 :root[data-theme=dark]{color-scheme:dark;--bg:#0d1016;--glass:rgba(22,26,34,.72);--line:rgba(255,255,255,.09);--ink:#eef1f6;--mute:#9aa3b2;--sh:0 1px 0 rgba(255,255,255,.04) inset,0 16px 44px -14px rgba(0,0,0,.7)}
 [data-theme=dark] body{background:var(--bg)}
@@ -187,7 +192,7 @@ input[type=range]{accent-color:#0e0f12}#explode{width:120px}#secPos{width:100px}
 <div class="main">
   <aside class="glass"><h2>CÂY LẮP RÁP</h2><input id="q" type="search" placeholder="Tìm chi tiết, mã, vật liệu…" aria-label="Tìm chi tiết"><div class="tree" id="tree"></div></aside>
   <div class="vp" id="vp">
-    <div class="hint">Trái: xoay · Phải: dịch · Lăn: zoom · Click: chọn · <b id="ver">v1.3 (07/12 16:40)</b></div>
+    <div class="hint">Trái: xoay · Phải: dịch · Lăn: zoom · Click: chọn · <b id="ver">v1.4 (07/12 17:00)</b></div>
     <div id="mlabel"></div>
     <div id="pins"></div>
     <div id="notePop" class="glass" hidden><textarea id="noteTxt" rows="3" placeholder="Nhập ghi chú… (vd: kiểm tra lại dung sai lỗ Ø25)" aria-label="Nội dung ghi chú"></textarea><div class="acts"><button class="btn" id="noteCancel">Huỷ</button><button class="btn pri" id="noteSave">Lưu ghi chú</button></div></div>
@@ -319,7 +324,7 @@ ren.domElement.addEventListener('pointerup',e=>{
   if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>4)return;
   const r=ren.domElement.getBoundingClientRect();mv.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
   ray.setFromCamera(mv,cam);const hit=ray.intersectObjects(meshes.filter(m=>m.visible),false)[0];
-  if(measuring){if(hit)measurePick(hit.point);return}
+  if(measuring){const sp=snapAt(e);if(sp)measurePick(sp.p,sp);return}
   if(noting){if(hit)openNote(hit,e);return}
   select(hit?hit.object.userData.part:null)});
 function select(p){
@@ -640,15 +645,63 @@ try{setTheme(localStorage.getItem('mkv:theme')||'light')}catch(e){setTheme('ligh
 
 // ---------- ĐO KHOẢNG CÁCH ----------
 let measuring=false,mPts=[];const mGroup=new THREE.Group();scene.add(mGroup);
-function clearMeasure(){mGroup.clear();mPts=[];$('#mlabel').style.display='none'}
-$('#measure').onclick=e=>{if(noting){noting=false;$('#noteBtn').classList.remove('on');closeNote()}measuring=!measuring;e.currentTarget.classList.toggle('on',measuring);clearMeasure();if(measuring)toast('Bấm 2 điểm trên mô hình để đo')};
-function measurePick(pt){const r=new THREE.Box3().setFromObject(root).getSize(new THREE.Vector3()).length()||100;
-  if(mPts.length===2)clearMeasure();mPts.push(pt.clone());
-  const dot=new THREE.Mesh(new THREE.SphereGeometry(r*.006,16,12),new THREE.MeshBasicMaterial({color:0xe63946,depthTest:false}));dot.renderOrder=9;dot.position.copy(pt);mGroup.add(dot);
+function clearMeasure(){mGroup.clear();mPts=[];mPts.info=[];snapEl&&(snapEl.style.display='none');$('#mlabel').style.display='none'}
+$('#measure').onclick=e=>{if(noting){noting=false;$('#noteBtn').classList.remove('on');closeNote()}measuring=!measuring;e.currentTarget.classList.toggle('on',measuring);clearMeasure();if(measuring)toast('Rê chuột để bắt đỉnh □, trung điểm △, tâm lỗ ◎, cạnh ✕ — giữ Alt để bỏ bắt điểm')};
+// ---------- BẮT ĐIỂM (SNAP) CHO CÔNG CỤ ĐO ----------
+// Dữ liệu hình học theo hệ toạ độ cục bộ của từng khối (tính 1 lần): đỉnh, đoạn cạnh sắc, trung điểm cạnh thẳng, đường tròn (tâm + bán kính)
+function snapData(m){if(m.userData.snap)return m.userData.snap;
+  const eg=m.userData.edges||(m.userData.edges=new THREE.EdgesGeometry(m.geometry,25)),a=eg.attributes.position;
+  const K=v=>Math.round(v.x*1e3)+','+Math.round(v.y*1e3)+','+Math.round(v.z*1e3);
+  const pts=[],id=new Map(),segs=[],adj=new Map(),vid=v=>{const k=K(v);let i=id.get(k);if(i===undefined){i=pts.length;id.set(k,i);pts.push(v.clone());adj.set(i,[])}return i};
+  const A=new THREE.Vector3(),B=new THREE.Vector3();
+  for(let i=0;i<a.count;i+=2){A.fromBufferAttribute(a,i);B.fromBufferAttribute(a,i+1);const u=vid(A),w=vid(B);if(u===w)continue;segs.push([u,w]);adj.get(u).push(w);adj.get(w).push(u)}
+  const bb=new THREE.Box3().setFromPoints(pts),diag=bb.getSize(new THREE.Vector3()).length()||1;
+  // gom các chuỗi cạnh nối tiếp -> đường tròn khép kín / cung
+  const used=new Set(),ek=(u,w)=>u<w?u+'_'+w:w+'_'+u,circles=[],lines=[];
+  segs.forEach(([u0,w0])=>{if(used.has(ek(u0,w0)))return;const chain=[u0,w0];used.add(ek(u0,w0));
+    for(const dir of [1,-1]){let cur=dir>0?chain[chain.length-1]:chain[0],prev=dir>0?chain[chain.length-2]:chain[1];
+      for(let g=0;g<5000;g++){const nb=adj.get(cur);if(nb.length!==2)break;const nx=nb[0]===prev?nb[1]:nb[0];if(used.has(ek(cur,nx)))break;used.add(ek(cur,nx));
+        if(dir>0)chain.push(nx);else chain.unshift(nx);prev=cur;cur=nx}}
+    const P=chain.map(i=>pts[i]),closed=chain[0]===chain[chain.length-1];
+    if(P.length>=7){const c=new THREE.Vector3();const Q=closed?P.slice(0,-1):P;Q.forEach(q=>c.add(q));c.divideScalar(Q.length);
+      if(closed){const R=Q.map(q=>q.distanceTo(c)),mr=R.reduce((x,y)=>x+y,0)/R.length,dev=Math.max(...R.map(r=>Math.abs(r-mr)));
+        if(mr>0&&dev/mr<.03){circles.push({c,r:mr});return}}
+      else{ // cung tròn: tìm tâm từ 3 điểm đầu-giữa-cuối
+        const p1=P[0],p2=P[P.length>>1],p3=P[P.length-1],v1=p2.clone().sub(p1),v2=p3.clone().sub(p1),n=v1.clone().cross(v2);
+        if(n.lengthSq()>1e-9){const t=v2.clone().multiplyScalar(v1.lengthSq()).sub(v1.clone().multiplyScalar(v2.lengthSq())).cross(n).divideScalar(2*n.lengthSq()),cc=p1.clone().add(t),rr=cc.distanceTo(p1);
+          if(P.every(q=>Math.abs(q.distanceTo(cc)-rr)/rr<.03)){circles.push({c:cc,r:rr,arc:true});return}}}}
+    if(P.length===2||P[0].distanceTo(P[P.length-1])>.02*diag)lines.push([P[0],P[P.length-1]])});
+  const mids=lines.filter(([x,y])=>x.distanceTo(y)>.01*diag).map(([x,y])=>x.clone().add(y).multiplyScalar(.5));
+  return m.userData.snap={pts,segs,mids,circles,diag}}
+let snapCur=null;const snapEl=document.createElement('div');snapEl.id='snap';vp.appendChild(snapEl);
+const SNAPICON={center:'◎',vertex:'□',mid:'△',edge:'✕',face:'·'},SNAPNAME={center:'Tâm',vertex:'Đỉnh',mid:'Trung điểm',edge:'Trên cạnh',face:'Bề mặt'};
+function snapAt(e){const r=ren.domElement.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;
+  mv.set(mx/r.width*2-1,-my/r.height*2+1);ray.setFromCamera(mv,cam);const hit=ray.intersectObjects(meshes.filter(m=>m.visible),false)[0];
+  if(!hit||e.altKey)return hit?{p:hit.point.clone(),type:'face'}:null;
+  const m=hit.object,S=snapData(m),W=m.matrixWorld,sc=v=>{const q=v.clone().applyMatrix4(W);const pr=q.clone().project(cam);return {w:q,x:(pr.x+1)/2*r.width,y:(1-pr.y)/2*r.height}};
+  const near=(arr,T,type,extra)=>{let best=null;arr.forEach(v=>{const o=sc(v.c||v),d=Math.hypot(o.x-mx,o.y-my);if(d<T&&(!best||d<best.d))best={p:o.w,d,type,...(extra?extra(v):{})}});return best};
+  const sx=new THREE.Vector3().setFromMatrixScale(W).x||1;
+  let b=near(S.circles,14,'center',c=>({r:c.r*sx,arc:c.arc}))||near(S.pts,11,'vertex')||near(S.mids,11,'mid');
+  if(!b){let best=null;S.segs.forEach(([i,j])=>{const A=sc(S.pts[i]),B=sc(S.pts[j]),dx=B.x-A.x,dy=B.y-A.y,L=dx*dx+dy*dy;if(!L)return;
+      const t=Math.max(0,Math.min(1,((mx-A.x)*dx+(my-A.y)*dy)/L)),d=Math.hypot(A.x+t*dx-mx,A.y+t*dy-my);
+      if(d<8&&(!best||d<best.d))best={p:A.w.clone().lerp(B.w,t),d,type:'edge'}});b=best}
+  return b||{p:hit.point.clone(),type:'face'}}
+let snapRaf=0;
+ren.domElement.addEventListener('pointermove',e=>{if(!measuring){snapEl.style.display='none';return}if(snapRaf)return;
+  snapRaf=requestAnimationFrame(()=>{snapRaf=0;snapCur=snapAt(e);if(!snapCur){snapEl.style.display='none';return}
+    const q=snapCur.p.clone().project(cam);snapEl.style.display='flex';snapEl.style.left=((q.x+1)/2*vp.clientWidth)+'px';snapEl.style.top=((1-q.y)/2*vp.clientHeight)+'px';
+    snapEl.className='s-'+snapCur.type;snapEl.innerHTML=`<b>${SNAPICON[snapCur.type]}</b><span>${SNAPNAME[snapCur.type]}${snapCur.r?(snapCur.arc?' cung R':' Ø')+(snapCur.arc?snapCur.r:snapCur.r*2).toFixed(2).replace('.',','):''}</span>`})});
+ren.domElement.addEventListener('pointerleave',()=>{snapEl.style.display='none'});
+const fmt=v=>v.toFixed(2).replace('.',',');
+function measurePick(pt,sp){const r=new THREE.Box3().setFromObject(root).getSize(new THREE.Vector3()).length()||100;
+  if(mPts.length===2)clearMeasure();mPts.push(pt.clone());mPts.info=mPts.info||[];mPts.info.push(sp||{type:'face'});
+  const dot=new THREE.Mesh(new THREE.SphereGeometry(r*.005,16,12),new THREE.MeshBasicMaterial({color:0xe63946,depthTest:false}));dot.renderOrder=9;dot.position.copy(pt);mGroup.add(dot);
+  if(sp&&sp.r&&mPts.length===1){mLabelPos=pt.clone();$('#mlabel').textContent=(sp.arc?'R ':'Ø ')+fmt(sp.arc?sp.r:sp.r*2)+' mm — bấm điểm thứ 2 để đo khoảng cách';$('#mlabel').style.display='block'}
   if(mPts.length===2){const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints(mPts),new THREE.LineBasicMaterial({color:0xe63946,depthTest:false}));l.renderOrder=9;mGroup.add(l);
-    const d=mPts[0].distanceTo(mPts[1]),v=mPts[1].clone().sub(mPts[0]);
+    const d=mPts[0].distanceTo(mPts[1]),v=mPts[1].clone().sub(mPts[0]),I=mPts.info;
     mLabelPos=mPts[0].clone().add(mPts[1]).multiplyScalar(.5);
-    $('#mlabel').textContent=`${d.toFixed(2)} mm  (ΔX ${Math.abs(v.x).toFixed(1)} · ΔY ${Math.abs(v.y).toFixed(1)} · ΔZ ${Math.abs(v.z).toFixed(1)})`;$('#mlabel').style.display='block'}}
+    const kind=I.map(x=>SNAPNAME[x.type]).join(' → '),dia=I.filter(x=>x.r).map(x=>(x.arc?'R':'Ø')+fmt(x.arc?x.r:x.r*2)).join(', ');
+    $('#mlabel').textContent=`${fmt(d)} mm · ΔX ${fmt(Math.abs(v.x))} · ΔY ${fmt(Math.abs(v.y))} · ΔZ ${fmt(Math.abs(v.z))}${dia?' · '+dia:''}  (${kind})`;$('#mlabel').style.display='block'}}
 let mLabelPos=null;
 function placeLabel(){if(!mLabelPos||$('#mlabel').style.display==='none')return;const p=mLabelPos.clone().project(cam);
   $('#mlabel').style.left=((p.x+1)/2*vp.clientWidth)+'px';$('#mlabel').style.top=((1-p.y)/2*vp.clientHeight)+'px'}
