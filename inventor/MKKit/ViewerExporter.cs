@@ -75,15 +75,46 @@ namespace MKKit
                 System.Diagnostics.Process.Start("explorer.exe", "/select,\"" + baseName + ".obj\"");
         }
 
+        // Goi CalculateFacets qua IDispatch voi mang khoi tao san, truyen ByRef (giong VB/iLogic).
+        // Goi truc tiep tu C# .NET 8 voi tham so 'out' bi DISP_E_TYPEMISMATCH.
+        static void Facets(SurfaceBody body, double tol, out int vc, out int fc, out double[] coords, out int[] idx)
+        {
+            object[] args = { tol, 0, 0, new double[] { }, new double[] { }, new int[] { } };
+            var mod = new System.Reflection.ParameterModifier(6);
+            for (int i = 1; i < 6; i++) mod[i] = true;
+            body.GetType().InvokeMember("CalculateFacets", System.Reflection.BindingFlags.InvokeMethod,
+                null, body, args, new[] { mod }, null, null);
+            vc = Convert.ToInt32(args[1]);
+            fc = Convert.ToInt32(args[2]);
+            coords = ToDoubles(args[3]);
+            idx = ToInts(args[5]);
+        }
+
+        static double[] ToDoubles(object o)
+        {
+            if (o is double[] d) return d;
+            var a = (Array)o; var r = new double[a.Length]; int k = 0;
+            foreach (var v in a) r[k++] = Convert.ToDouble(v);
+            return r;
+        }
+
+        static int[] ToInts(object o)
+        {
+            if (o is int[] d) return d;
+            var a = (Array)o; var r = new int[a.Length]; int k = 0;
+            foreach (var v in a) r[k++] = Convert.ToInt32(v);
+            return r;
+        }
+
         static int _bodies, _failed;
         static string _lastError = "";
 
         static int WriteBody(StringBuilder sb, SurfaceBody body, string name, int vOffset, Matrix m = null)
         {
             int vc, fc;
-            double[] coords, norms;
+            double[] coords;
             int[] idx;
-            try { body.CalculateFacets(Tolerance, out vc, out fc, out coords, out norms, out idx); }
+            try { Facets(body, Tolerance, out vc, out fc, out coords, out idx); }
             catch (Exception ex)
             {
                 _failed++; _lastError = name + ": " + ex.Message;
