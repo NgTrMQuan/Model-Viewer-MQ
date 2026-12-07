@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Addin Type="Standard">
+  <ClassId>{a7803c2c-00ad-4ff2-a0e4-1a1a26b656fc}</ClassId>
+  <ClientId>{a7803c2c-00ad-4ff2-a0e4-1a1a26b656fc}</ClientId>
+  <DisplayName>MK Kit</DisplayName>
+  <Description>MK Kit - Xuat mo hinh cho MK Model Viewer</Description>
+  <Assembly>__DLL__</Assembly>
+  <LoadOnStartUp>1</LoadOnStartUp>
+  <UserUnloadable>1</UserUnloadable>
+  <Hidden>0</Hidden>
+  <DataVersion>1</DataVersion>
+  <UserInterfaceVersion>1</UserInterfaceVersion>
+</Addin>
