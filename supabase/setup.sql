@@ -10,6 +10,8 @@ create table if not exists public.models (
   created_at  timestamptz not null default now()
 );
 alter table public.models enable row level security;
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.models to authenticated;
 drop policy if exists "models_select_own" on public.models;
 drop policy if exists "models_insert_own" on public.models;
 drop policy if exists "models_update_own" on public.models;
