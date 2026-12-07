@@ -85,7 +85,7 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .tools .sep{width:1px;align-self:stretch;margin:6px 4px;background:var(--line);flex:none}
 .rng{white-space:nowrap}.rng select{border:1px solid var(--line);border-radius:8px;background:#fff;padding:3px 4px;font-size:13px}
 input[type=range]{accent-color:#0e0f12}#explode{width:120px}#secPos{width:100px}
-#up{border-color:transparent;background:transparent}
+#up,#cmode{border-color:transparent;background:transparent}
 /* góc phải: ViewCube */
 #cube{position:absolute;z-index:3;right:404px;top:90px;width:118px;height:118px;cursor:pointer;filter:drop-shadow(0 8px 16px rgba(20,24,40,.18))}
 #home{position:absolute;z-index:3;right:530px;top:100px;width:40px;min-height:40px;padding:0;justify-content:center}
@@ -146,6 +146,7 @@ input[type=range]{accent-color:#0e0f12}#explode{width:120px}#secPos{width:100px}
       <button class="btn" id="measure" title="Bấm 2 điểm trên mô hình để đo khoảng cách"><svg viewBox="0 0 24 24"><path d="M3 16 16 3l5 5L8 21z"/><path d="M7 12l2 2M10 9l2 2M13 6l2 2"/></svg><span class="lbl">Đo</span></button>
       <label class="btn rng" title="Mặt cắt"><svg viewBox="0 0 24 24"><path d="M4 7 12 3l8 4v10l-8 4-8-4z" opacity=".55"/><path d="M2 12h20"/></svg><span class="lbl">Mặt cắt</span><select id="secAx" aria-label="Trục mặt cắt"><option value="">Tắt</option><option value="x">X</option><option value="y">Y</option><option value="z">Z</option></select><input type="range" id="secPos" min="0" max="1" step="0.005" value="0.5" aria-label="Vị trí mặt cắt"></label>
       <span class="sep"></span>
+      <select class="btn" id="cmode" title="Cách tô màu"><option value="part">Màu: chi tiết</option><option value="mat">Màu: vật liệu</option></select>
       <select class="btn" id="up" title="Trục hướng lên của mô hình"><option value="y">Trục đứng Y</option><option value="z">Trục đứng Z</option></select>
     </div>
     <div class="welcome" id="welcome"><div class="card glass">
@@ -168,21 +169,22 @@ input[type=range]{accent-color:#0e0f12}#explode{width:120px}#secPos{width:100px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/OBJLoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/environments/RoomEnvironment.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
 {
 // ---------- DỮ LIỆU MẪU (sau này thay bằng JSON xuất từ iProperties Inventor) ----------
 const ASM={code:'TD-01',name:'Cụm trục truyền động',designer:'MinKuan',date:'2026-12-07'};
 let PARTS=[
- {id:'P01',code:'TD-01-01',name:'Tấm đế',material:'Thép C45 (TCVN 1766)',mass:'4.71 kg',designer:'MinKuan',checker:'—',rev:'A',qty:1,color:0x4a6fa5,
+ {id:'P01',code:'TD-01-01',name:'Tấm đế',material:'Thép C45 (TCVN 1766)',mass:'4.71 kg',designer:'MinKuan',checker:'—',rev:'A',qty:1,color:0x2f5bd3,
   shape:{t:'box',w:300,h:20,d:100},pos:[0,-10,0],explode:[0,-60,0],
   tol:[['Độ phẳng mặt đáy','0.05 mm','ISO 1101'],['Lỗ bắt bulông 4×Ø11','H13','ISO 286'],['Dung sai chung','ISO 2768-mK','']],
   surf:'Ra 3.2',note:'Làm cùn cạnh sắc, sơn chống gỉ.'},
- {id:'P02',code:'TD-01-02',name:'Gối đỡ ổ lăn trái',material:'Gang xám GX 15-32',mass:'1.12 kg',designer:'MinKuan',checker:'—',rev:'A',qty:1,color:0x2a9d8f,
+ {id:'P02',code:'TD-01-02',name:'Gối đỡ ổ lăn trái',material:'Gang xám GX 15-32',mass:'1.12 kg',designer:'MinKuan',checker:'—',rev:'A',qty:1,color:0x13a88a,
   shape:{t:'housing',w:60,h:70,d:60,bore:47},pos:[-100,35,0],explode:[-60,40,0],
   tol:[['Lỗ lắp ổ Ø47','H7 (+0.025/0)','ISO 286'],['Độ đồng trục 2 lỗ','Ø0.02 mm','ISO 1101'],['Độ vuông góc mặt tựa','0.03 mm','ISO 1101']],
   surf:'Ra 1.6 (lỗ ổ)',note:'Gia công lỗ ổ cùng gá với gối phải.'},
- {id:'P03',code:'TD-01-03',name:'Gối đỡ ổ lăn phải',material:'Gang xám GX 15-32',mass:'1.12 kg',designer:'MinKuan',checker:'—',rev:'A',qty:1,color:0x2a9d8f,
+ {id:'P03',code:'TD-01-03',name:'Gối đỡ ổ lăn phải',material:'Gang xám GX 15-32',mass:'1.12 kg',designer:'MinKuan',checker:'—',rev:'A',qty:1,color:0x13a88a,
   shape:{t:'housing',w:60,h:70,d:60,bore:47},pos:[100,35,0],explode:[60,40,0],
   tol:[['Lỗ lắp ổ Ø47','H7 (+0.025/0)','ISO 286'],['Độ đồng trục 2 lỗ','Ø0.02 mm','ISO 1101']],
   surf:'Ra 1.6 (lỗ ổ)',note:'Gia công lỗ ổ cùng gá với gối trái.'},
@@ -190,11 +192,11 @@ let PARTS=[
   shape:{t:'shaft',l:360,d:25},pos:[0,45,0],explode:[0,90,0],
   tol:[['Cổ trục lắp ổ Ø25','k6 (+0.015/+0.002)','ISO 286'],['Đoạn lắp puly Ø25','h6 (0/−0.013)','ISO 286'],['Rãnh then 8×7','N9','TCVN 2261'],['Độ đảo hướng kính','0.02 mm','ISO 1101']],
   surf:'Ra 0.8 (cổ trục)',note:'Vát mép 1×45°.'},
- {id:'P05',code:'TD-01-05',name:'Puly đai thang',material:'Nhôm 6061-T6',mass:'0.64 kg',designer:'MinKuan',checker:'—',rev:'A',qty:1,color:0xe76f51,
+ {id:'P05',code:'TD-01-05',name:'Puly đai thang',material:'Nhôm 6061-T6',mass:'0.64 kg',designer:'MinKuan',checker:'—',rev:'A',qty:1,color:0xf0563f,
   shape:{t:'pulley',d:120,w:30},pos:[160,45,0],explode:[80,90,0],
   tol:[['Lỗ moay ơ Ø25','H7 (+0.021/0)','ISO 286'],['Rãnh then','JS9','TCVN 2261'],['Độ đảo mặt đầu','0.05 mm','ISO 1101']],
   surf:'Ra 1.6',note:'Cân bằng tĩnh G6.3.'},
- {id:'P06',code:'TD-01-06',name:'Ổ bi 6205',material:'Thép ổ lăn (tiêu chuẩn)',mass:'0.13 kg',designer:'Hàng mua (SKF/NSK)',checker:'—',rev:'—',qty:2,color:0xe9c46a,
+ {id:'P06',code:'TD-01-06',name:'Ổ bi 6205',material:'Thép ổ lăn (tiêu chuẩn)',mass:'0.13 kg',designer:'Hàng mua (SKF/NSK)',checker:'—',rev:'—',qty:2,color:0xf3a712,
   shape:{t:'bearing',d:47,b:15,i:25},pos:[-100,45,0],pos2:[100,45,0],explode:[0,0,70],
   tol:[['Lắp trục','k6 / L0','ISO 492'],['Lắp gối','H7 / l0','ISO 492']],
   surf:'—',note:'Chi tiết tiêu chuẩn, không cần bản vẽ chế tạo.'}
@@ -206,9 +208,10 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 // ---------- THREE ----------
 const vp=$('#vp'),scene=new THREE.Scene();
 const cam=new THREE.PerspectiveCamera(40,1,1,5000);cam.position.set(380,260,420);
-const ren=new THREE.WebGLRenderer({antialias:true,alpha:true});ren.setPixelRatio(Math.min(devicePixelRatio,2));ren.outputEncoding=THREE.sRGBEncoding;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=1.05;ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;vp.prepend(ren.domElement);
+const ren=new THREE.WebGLRenderer({antialias:true,alpha:true});ren.setPixelRatio(Math.min(devicePixelRatio,2));ren.outputEncoding=THREE.sRGBEncoding;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=.95;ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;vp.prepend(ren.domElement);
 const ctl=new THREE.OrbitControls(cam,ren.domElement);ctl.enableDamping=true;
-scene.add(new THREE.HemisphereLight(0xffffff,0x8a8f99,.75));
+scene.add(new THREE.HemisphereLight(0xffffff,0x8a8f99,.35));
+try{const pm=new THREE.PMREMGenerator(ren);scene.environment=pm.fromScene(new THREE.RoomEnvironment(),.04).texture}catch(e){}
 const dl=new THREE.DirectionalLight(0xffffff,1.15);dl.position.set(300,500,300);dl.castShadow=true;dl.shadow.mapSize.set(2048,2048);dl.shadow.radius=6;dl.shadow.bias=-.0005;scene.add(dl);scene.add(dl.target);const fl=new THREE.DirectionalLight(0xffffff,.35);fl.position.set(-400,150,-250);scene.add(fl);
 const grid=new THREE.GridHelper(800,32,0xb8bcc4,0xd6d9de);grid.material.transparent=true;grid.material.opacity=.55;grid.position.y=-20;scene.add(grid);
 const floor=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.ShadowMaterial({opacity:.16}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
@@ -227,7 +230,7 @@ function geo(s){
 function build(){
   root.clear();meshes=[];
   PARTS.forEach(p=>{[p.pos,p.pos2].filter(Boolean).forEach((pos,k)=>{
-    const m=new THREE.Mesh(geo(p.shape),new THREE.MeshStandardMaterial({color:p.color,metalness:.15,roughness:.5}));
+    const m=new THREE.Mesh(geo(p.shape),new THREE.MeshPhysicalMaterial({color:p.color}));
     const e=new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry,30),new THREE.LineBasicMaterial({color:0x000000,transparent:true,opacity:.9}));m.add(e);
     m.position.set(...pos);m.userData={part:p,home:new THREE.Vector3(...pos),dir:new THREE.Vector3(...p.explode).multiplyScalar(k?-1:1)};
     if(p.shape.t==='bearing'&&k)m.userData.dir.set(p.explode[0],p.explode[1],-p.explode[2]);
@@ -259,7 +262,7 @@ function select(p){
     m.visible=!m.userData.part.hidden&&(!isolated||!p||on);m.material.transparent=!!p&&!on&&!isolated;m.material.opacity=p&&!on?.12:1;const ed=m.children.find(c=>c.isLineSegments);if(ed)ed.material.opacity=p&&!on?.15:.9});
   document.querySelectorAll('.tree button').forEach(b=>b.classList.toggle('on',p&&b.dataset.id===p.id));
   info(p)}
-function tree(){
+function tree(){applyColors();
   $('#tree').innerHTML=`<button data-id=""><b>${esc(ASM.code)}</b>&nbsp;${esc(ASM.name)}</button>`+
    PARTS.map(p=>`<button data-id="${esc(p.id)}" class="${p.hidden?'off':''}"><i style="background:#${(+p.color||0).toString(16).padStart(6,'0')}"></i>${esc(p.name)}<small>×${esc(p.qty)}</small><span class="eye" data-eye="${esc(p.id)}" title="Ẩn / hiện">${p.hidden?'◌':'●'}</span></button>`).join('');filterTree()}
 function filterTree(){const q=$('#q').value.trim().toLowerCase();document.querySelectorAll('#tree button[data-id]').forEach(b=>{if(!b.dataset.id)return;const p=PARTS.find(x=>x.id===b.dataset.id);b.style.display=q&&!(p&&[p.name,p.code,p.partNumber,p.material].join(' ').toLowerCase().includes(q))?'none':''})}
@@ -375,6 +378,29 @@ function pdf(list){
 $('#pdfAll').onclick=()=>{if(PARTS.length)pdf(PARTS)};
 
 // ---------- CÔNG CỤ ----------
+// ---------- MÀU & VẬT LIỆU ----------
+// Bảng vật liệu: từ khoá -> màu + độ kim loại + độ nhám (PBR)
+const MATS=[
+  [/inox|stainless|sus\s?3|x\d+cr/,{c:0xd4d8de,m:1,r:.22}],
+  [/nhom|alum|6061|7075|al\s?\d/,{c:0xe1e4e8,m:1,r:.32}],
+  [/dong thau|brass|cuzn/,{c:0xd6ac4f,m:1,r:.28}],
+  [/dong|copper|bronze|cusn/,{c:0xc27a4a,m:1,r:.3}],
+  [/gang|cast iron|fc\d|gx|gg\d/,{c:0x5d636c,m:.8,r:.62}],
+  [/titan|titanium/,{c:0xa7a9b0,m:1,r:.35}],
+  [/cao su|rubber|epdm|nbr/,{c:0x26282c,m:0,r:.85}],
+  [/nhua|plastic|abs|pom|nylon|\bpa\d*|peek|pvc|\bpp\b|\bpe\b|acrylic|pmma/,{c:null,m:0,r:.4,cc:.6}],
+  [/thep|steel|c45|s45c|ss400|scm|skd|ct3|cb\d/,{c:0x9aa3ae,m:1,r:.38}]];
+const nd0=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase();
+function matFor(name){const s=nd0(name);for(const [re,v] of MATS)if(re.test(s))return v;return null}
+function applyColors(){const mode=$('#cmode').value;
+  PARTS.forEach(p=>{if(p.base==null)p.base=p.color;
+    const v=mode==='mat'?matFor(p.material):null;
+    p.look=v?{c:v.c??p.base,m:v.m,r:v.r,cc:v.cc||0}:{c:p.base,m:.1,r:.38,cc:.5};p.color=p.look.c});
+  meshes.forEach(m=>{const p=m.userData.part,L=p&&p.look,mt=m.material;if(!L||!mt||!mt.color)return;
+    mt.color.setHex(L.c).convertSRGBToLinear();mt.metalness=L.m;mt.roughness=L.r;mt.envMapIntensity=L.m>.5?.75:.9;if('clearcoat' in mt){mt.clearcoat=L.cc;mt.clearcoatRoughness=.25}mt.needsUpdate=true})}
+$('#cmode').onchange=()=>{try{localStorage.setItem('mkv:cmode',$('#cmode').value)}catch(e){}tree();select(sel)};
+try{const v=localStorage.getItem('mkv:cmode');if(v)$('#cmode').value=v}catch(e){}
+
 // ---------- ĐO KHOẢNG CÁCH ----------
 let measuring=false,mPts=[];const mGroup=new THREE.Group();scene.add(mGroup);
 function clearMeasure(){mGroup.clear();mPts=[];$('#mlabel').style.display='none'}
@@ -473,7 +499,7 @@ $('#iso').onclick=e=>{isolated=!isolated;e.currentTarget.classList.toggle('on',i
 let wire=false;$('#wire').onclick=e=>{wire=!wire;e.currentTarget.classList.toggle('on',wire);meshes.forEach(m=>m.material.wireframe=wire)};
 
 // ---------- TẢI MÔ HÌNH CỦA NGƯỜI DÙNG ----------
-const PAL=[0x4a6fa5,0x2a9d8f,0xe76f51,0xe9c46a,0x8d6cab,0x52b788,0xf4a261,0x457b9d,0xc9ccd1,0xd16b86];
+const PAL=[0x2f5bd3,0x13a88a,0xf0563f,0xf3a712,0x7c5cff,0x0ea5c6,0xe8467c,0x5f7d95,0x9bbf2a,0xc06cf0];
 const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)};
 const UNIT={mm:1,m:1000,in:25.4};
 function blank(key,i){return {id:key+'#'+i,code:key,name:key,material:'',mass:'',designer:'',checker:'',rev:'',qty:0,color:PAL[i%PAL.length],tol:[],surf:'',note:''}}
@@ -487,7 +513,7 @@ function adopt(obj,fname,ext){
     const k=(o.parent&&o.parent!==obj&&o.parent.name&&/^(mesh|node|)\d*$/i.test(o.name||'')?o.parent.name:key).replace(/[:_]\d+$/,'');
     let p=map.get(k);if(!p){p=blank(k,map.size);map.set(k,p);PARTS.push(p)}p.qty++;
     const hasCol=o.material&&o.material.color&&!(ext==='stl'||ext==='obj');
-    o.material=new THREE.MeshStandardMaterial({color:hasCol?o.material.color:p.color,metalness:.2,roughness:.42,side:THREE.DoubleSide});o.castShadow=true;o.receiveShadow=true;
+    o.material=new THREE.MeshPhysicalMaterial({color:hasCol?o.material.color:p.color,side:THREE.DoubleSide});o.castShadow=true;o.receiveShadow=true;
     if(hasCol)p.color=o.material.color.getHex();
     if(!o.geometry.attributes.normal)o.geometry.computeVertexNormals();
     o.add(new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry,30),new THREE.LineBasicMaterial({color:0x000000,transparent:true,opacity:.6})));
