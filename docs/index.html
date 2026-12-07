@@ -134,7 +134,9 @@ input[type=range]{accent-color:#0e0f12}#explode{width:120px}#secPos{width:100px}
 .pin b{display:grid;place-items:center;width:26px;height:26px;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);background:#f3a712;color:#0e0f12;font:700 12px Inter;box-shadow:0 6px 14px -6px rgba(0,0,0,.6);border:2px solid #fff}
 .pin b span{transform:rotate(45deg)}
 .pin i{display:none;position:absolute;bottom:34px;left:50%;transform:translateX(-50%);width:max-content;max-width:240px;font-style:normal;font-size:12.5px;line-height:1.4;background:#0e0f12;color:#fff;padding:7px 10px;border-radius:10px;white-space:pre-wrap}
-.pin:hover i,.pin.open i{display:block}.pin.dim{opacity:.35}
+.pin:hover i,.pin.open i{display:block}
+.pin i::after{content:'';position:absolute;left:0;right:0;bottom:-12px;height:12px}
+.pdel{display:block;margin-top:6px;border:0;border-radius:7px;background:#e5484d;color:#fff;font:600 12px Inter;padding:5px 9px;cursor:pointer}.pin.dim{opacity:.35}
 #notePop{position:absolute;z-index:6;width:280px;padding:12px}#notePop textarea{width:100%;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;resize:vertical;background:#fff;color:#0e0f12}
 #notePop .acts{margin-top:8px}
 .nlist{list-style:none;padding:0;margin:6px 0 16px}.nlist li{display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}
@@ -192,7 +194,7 @@ input[type=range]{accent-color:#0e0f12}#explode{width:120px}#secPos{width:100px}
 <div class="main">
   <aside class="glass"><h2>CÂY LẮP RÁP</h2><input id="q" type="search" placeholder="Tìm chi tiết, mã, vật liệu…" aria-label="Tìm chi tiết"><div class="tree" id="tree"></div></aside>
   <div class="vp" id="vp">
-    <div class="hint">Trái: xoay · Phải: dịch · Lăn: zoom · Click: chọn · <b id="ver">v1.5 (07/12 17:30)</b></div>
+    <div class="hint">Trái: xoay · Phải: dịch · Lăn: zoom · Click: chọn · <b id="ver">v1.5.1 (07/12 18:10)</b></div>
     <div id="mlabel"></div>
     <div id="pins"></div>
     <div id="notePop" class="glass" hidden><textarea id="noteTxt" rows="3" placeholder="Nhập ghi chú… (vd: kiểm tra lại dung sai lỗ Ø25)" aria-label="Nội dung ghi chú"></textarea><div class="acts"><button class="btn" id="noteCancel">Huỷ</button><button class="btn pri" id="noteSave">Lưu ghi chú</button></div></div>
@@ -382,6 +384,7 @@ function info(p){
   <dl><dt>Vật liệu</dt><dd>${esc(p.material)}</dd><dt>Khối lượng</dt><dd>${esc(p.mass)}</dd><dt>Người thiết kế</dt><dd>${esc(p.designer)}</dd><dt>Người kiểm tra</dt><dd>${esc(p.checker)}</dd><dt>Số lượng</dt><dd>${esc(p.qty)}</dd><dt>Nhám bề mặt</dt><dd>${esc(p.surf)}</dd></dl>
   <h2>Dung sai &amp; lắp ghép (Tolerances &amp; fits)</h2>
   <table><tr><th>Bề mặt / yếu tố</th><th>Dung sai</th><th>TC</th></tr>${(p.tol||[]).map(r=>`<tr><td>${esc(r[0])}</td><td class="n">${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</table>
+  ${notesHTML(p)}
   <h2>Bản vẽ chi tiết (tự sinh)</h2><div class="sheet vec" id="vecBox" title="Bấm để phóng to">${vecSheet(p)}</div>
   <div class="acts"><button class="btn" id="vSvg">Tải SVG</button><button class="btn" id="vA3">In A3</button></div>
   ${drawFor(p.code,p.partNumber).length?'<h2>Bản vẽ gốc từ Inventor</h2>'+drawHTML(p.code,p.partNumber):''}
@@ -389,7 +392,7 @@ function info(p){
   <div class="acts"><button class="btn" id="edit">Sửa thông tin</button><button class="btn pri" id="pdfOne">Xuất bản vẽ PDF</button></div>`;
   $('#pdfOne').onclick=()=>pdf([p]);$('#edit').onclick=()=>editForm(p);bindDraw();
   $('#cIso').onclick=()=>{$('#iso').click()};$('#cZoom').onclick=()=>zoomTo(p);$('#cMat').onclick=()=>sameMat(p);$('#cSpeak').onclick=()=>speak(p,true);
-  $('#vSvg').onclick=()=>dlSvg(p);$('#vA3').onclick=()=>printA3(p);$('#vecBox').onclick=()=>openDrw(p)}
+  bindNotes();$('#vSvg').onclick=()=>dlSvg(p);$('#vA3').onclick=()=>printA3(p);$('#vecBox').onclick=()=>openDrw(p)}
 const kg=v=>{const m=String(v||'').replace(',','.').match(/[\d.]+/);return m?parseFloat(m[0])*(/\bg\b/.test(v)&&!/kg/.test(v)?.001:1):0};
 function asmStats(){
   const mass=PARTS.reduce((a,p)=>a+kg(p.mass)*(+p.qty||1),0),mats=[...new Set(PARTS.map(p=>p.material).filter(Boolean))];
@@ -696,18 +699,22 @@ $('#noteCancel').onclick=closeNote;
 $('#noteSave').onclick=()=>{const t=$('#noteTxt').value.trim();if(!t||!pendingHit)return closeNote();
   NOTES.push({...pendingHit,text:t,time:new Date().toLocaleString('vi-VN')});saveNotes();closeNote();renderPins();if(!sel)info(null);toast('Đã ghim ghi chú #'+NOTES.length)};
 $('#noteTxt').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey))$('#noteSave').click();if(e.key==='Escape')closeNote()});
-function renderPins(){$('#pins').innerHTML=NOTES.map((n,i)=>`<div class="pin" data-i="${i}"><i>${esc(n.text)}\n— ${esc(n.pname||'')}</i><b><span>${i+1}</span></b></div>`).join('')}
-$('#pins').addEventListener('click',e=>{const el=e.target.closest('.pin');if(!el)return;const n=NOTES[+el.dataset.i];el.classList.toggle('open');
+function renderPins(){$('#pins').innerHTML=NOTES.map((n,i)=>`<div class="pin" data-i="${i}"><i>${esc(n.text)}\n— ${esc(n.pname||'')}<button class="pdel" data-pdel="${i}" aria-label="Xoá ghi chú ${i+1}">Xoá ghi chú</button></i><b><span>${i+1}</span></b></div>`).join('')}
+function delNote(i){if(!NOTES[i])return;NOTES.splice(i,1);saveNotes();renderPins();info(sel);toast('Đã xoá ghi chú')}
+$('#pins').addEventListener('click',e=>{const d=e.target.closest('[data-pdel]');if(d){e.stopPropagation();delNote(+d.dataset.pdel);return}
+  const el=e.target.closest('.pin');if(!el)return;const n=NOTES[+el.dataset.i];el.classList.toggle('open');
   const p=n&&PARTS.find(x=>x.id===n.part);if(p&&sel!==p)select(p)});
 function placePins(){if(!NOTES.length)return;const W=vp.clientWidth,H=vp.clientHeight,els=$('#pins').children,v=new THREE.Vector3();
   NOTES.forEach((n,i)=>{const el=els[i],m=meshes[n.mi];if(!el)return;if(!m){el.style.display='none';return}
     v.fromArray(n.local);m.localToWorld(v);const q=v.clone().project(cam);const vis=q.z<1&&m.visible;
     el.style.display=vis?'flex':'none';if(!vis)return;el.style.left=((q.x+1)/2*W)+'px';el.style.top=((1-q.y)/2*H)+'px';
     el.classList.toggle('dim',!!sel&&sel.id!==n.part)})}
-function notesHTML(){if(!NOTES.length)return '<h2>Ghi chú (Markup)</h2><p class="note">Bấm <b>Ghi chú</b> ở thanh công cụ rồi bấm lên mô hình để ghim ghi chú.</p>';
-  return `<h2>Ghi chú (${NOTES.length})</h2><ul class="nlist">${NOTES.map((n,i)=>`<li><span class="no">${i+1}</span><span class="tx" data-go="${i}">${esc(n.text)}<small>${esc(n.pname||'')} · ${esc(n.time||'')}</small></span><button data-del="${i}" aria-label="Xoá ghi chú ${i+1}">Xoá</button></li>`).join('')}</ul>
-   <div class="acts"><button class="btn" id="noteJson">Tải ghi chú (.json)</button></div>`}
-function bindNotes(){document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{NOTES.splice(+b.dataset.del,1);saveNotes();renderPins();info(null)});
+function notesHTML(part){const L=NOTES.map((n,i)=>[n,i]).filter(([n])=>!part||n.part===part.id);
+  if(!L.length)return part?'':'<h2>Ghi chú (Markup)</h2><p class="note">Bấm <b>Ghi chú</b> ở thanh công cụ rồi bấm lên mô hình để ghim ghi chú.</p>';
+  return `<h2>Ghi chú (${L.length})</h2><ul class="nlist">${L.map(([n,i])=>`<li><span class="no">${i+1}</span><span class="tx" data-go="${i}">${esc(n.text)}<small>${esc(n.pname||'')} · ${esc(n.time||'')}</small></span><button data-del="${i}" aria-label="Xoá ghi chú ${i+1}">Xoá</button></li>`).join('')}</ul>
+   ${part?'':'<div class="acts"><button class="btn" id="noteJson">Tải ghi chú (.json)</button><button class="btn" id="noteClear">Xoá tất cả</button></div>'}`}
+function bindNotes(){document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>delNote(+b.dataset.del));
+  const all=$('#noteClear');if(all)all.onclick=()=>{NOTES=[];saveNotes();renderPins();info(sel);toast('Đã xoá tất cả ghi chú')};
   document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const n=NOTES[+b.dataset.go],p=PARTS.find(x=>x.id===n.part);if(p){select(p);zoomTo(p)}});
   const j=$('#noteJson');if(j)j.onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({assembly:ASM.code,notes:NOTES},null,2)],{type:'application/json'}));a.download=(ASM.code||'ghi-chu')+'_ghichu.json';a.click()}}
 
