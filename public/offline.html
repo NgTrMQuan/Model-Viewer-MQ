@@ -122,6 +122,13 @@ input[type=range]{accent-color:#0e0f12}#explode{width:120px}#secPos{width:100px}
 .sheet.vec{padding:4px;cursor:zoom-in}.sheet.vec svg{display:block;width:100%;height:auto}
 .modal{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:20px;background:rgba(14,15,18,.35);backdrop-filter:blur(4px)}
 .modal[hidden]{display:none}
+#liveChip[hidden],[hidden].btn{display:none!important}
+#liveChip{gap:8px;padding:4px 12px 4px 10px;border-radius:999px;border:1px solid rgba(229,72,77,.45);background:linear-gradient(180deg,rgba(229,72,77,.14),rgba(229,72,77,.06));color:var(--ink);font:600 13px Inter,sans-serif;min-height:40px}
+#liveChip .lv{display:flex;align-items:center;gap:6px;color:#e5484d;letter-spacing:.06em;font-size:11.5px}
+#liveChip .lv i{width:8px;height:8px;border-radius:50%;background:#e5484d;animation:lp 1.6s infinite}
+#liveChip .stk{display:flex}#liveChip .stk .av{width:24px;height:24px;font-size:11px;margin-left:-7px;border:2px solid var(--bg)}#liveChip .stk .av:first-child{margin-left:0}
+#liveChip .n{font-size:12.5px;color:var(--mute);font-weight:500}
+[data-theme=dark] .pclose{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.14);color:#eef1f6}[data-theme=dark] .pclose:hover{background:rgba(255,255,255,.18)}
 .pclose{position:absolute;top:8px;right:8px;z-index:6;width:28px;height:28px;display:grid;place-items:center;border-radius:8px;border:1px solid var(--line);background:var(--glass2);color:var(--ink);cursor:pointer}.pclose:hover{background:rgba(127,127,127,.18)}
 #infoX{position:absolute;top:94px;right:24px}#infoX[hidden],.ptab[hidden]{display:none}
 .ptab{position:absolute;z-index:6;top:86px;display:flex;align-items:center;gap:6px;padding:8px 12px;border-radius:12px;cursor:pointer;font:600 12.5px Inter,sans-serif;color:var(--ink)}#treeTab{left:16px}#infoTab{right:16px}
@@ -229,7 +236,7 @@ body.noTree aside{display:none}body.noInfo .info{display:none}
 <div class="main">
   <aside class="glass"><button class="pclose" id="treeX" title="Đóng cây lắp ráp" aria-label="Đóng cây lắp ráp"><svg viewBox="0 0 24 24" width="14" height="14"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button><h2>CÂY LẮP RÁP</h2><input id="q" type="search" placeholder="Tìm chi tiết, mã, vật liệu…" aria-label="Tìm chi tiết"><div class="tree" id="tree"></div></aside>
   <div class="vp" id="vp">
-    <div class="hint">Trái: xoay · Phải: dịch · Lăn: zoom · Click: chọn · <b id="ver">v2.1 (07/12 17:50)</b></div>
+    <div class="hint">Trái: xoay · Phải: dịch · Lăn: zoom · Click: chọn · <b id="ver">v2.2 (08/12 08:35)</b></div>
     <div id="mlabel"></div>
     <div id="pins"></div>
     <div id="notePop" class="glass" hidden><textarea id="noteTxt" rows="3" placeholder="Nhập ghi chú… (vd: kiểm tra lại dung sai lỗ Ø25)" aria-label="Nội dung ghi chú"></textarea><div class="acts"><button class="btn" id="noteCancel">Huỷ</button><button class="btn pri" id="noteSave">Lưu ghi chú</button></div></div>
@@ -1190,11 +1197,12 @@ function joinLive(sid){if(LIVE&&LIVE.sid===sid)return showLive(true);leaveLive()
     .on('broadcast',{event:'cmtdel'},({payload:p})=>{LIVE.comments=LIVE.comments.filter(x=>x.id!==p.id);drawCmts()})
     .subscribe(async s=>{if(s==='SUBSCRIBED'){await ch.track({name:myName(),color:colOf(sbUser.id),at:Date.now()});toast('Đã vào phiên trực tiếp');liveNote('req');liveNote('sync')}
       else if(s==='CHANNEL_ERROR'||s==='TIMED_OUT')toast('Không kết nối được phiên trực tiếp')});
-  loadCmts();showLive(true);$('#liveChip').hidden=false}
+  loadCmts();showLive(true);$('#liveChip').hidden=false;$('#liveChip').innerHTML='<span class="lv"><i></i>LIVE</span><span class="n">Đang kết nối…</span>'}
 function leaveLive(){if(!LIVE)return;try{sb.removeChannel(LIVE.ch)}catch(e){}LIVE=null;CURS.forEach(c=>c.el.remove());CURS.clear();showLive(false);$('#liveChip').hidden=true}
 function showLive(on){$('#livePanel').hidden=!on}
 function drawPeople(){const P=Object.entries(LIVE.people);
-  $('#liveChip').innerHTML=`<i></i>Trực tiếp · ${P.length}`;
+  const av=P.slice(0,4).map(([k,p])=>`<span class="av" style="background:${esc(p.color)}" title="${esc(p.name)}">${esc((p.name||'?')[0].toUpperCase())}</span>`).join('')+(P.length>4?`<span class="av" style="background:#6b6f78">+${P.length-4}</span>`:'');
+  $('#liveChip').innerHTML=`<span class="lv"><i></i>LIVE</span><span class="stk">${av}</span><span class="n">${P.length} người</span>`;$('#liveChip').title='Phiên trực tiếp — bấm để mở/đóng khung thảo luận';
   $('#livePeople').innerHTML=P.map(([k,p])=>`<span class="av" style="background:${esc(p.color)}" title="${esc(p.name)}${k===sbUser.id?' (bạn)':''}">${esc((p.name||'?')[0].toUpperCase())}</span>`).join('')}
 // con trỏ: gửi điểm 3D đang trỏ trên mô hình (~15 lần/giây)
 let lastSend=0;
