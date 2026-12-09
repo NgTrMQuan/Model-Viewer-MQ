@@ -34,7 +34,7 @@ static class P
 
     static void Run(string path, double tolMm, string outDir)
     {
-        L("MKProbe 1.1 — " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+        L("MKProbe 1.2 — " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
         L("File: " + path + "  (" + new FileInfo(path).Length / 1024 + " KB)");
         var sw = Stopwatch.StartNew();
         dynamic app = null, doc = null; bool viaInv = false;
@@ -113,28 +113,40 @@ static class P
         {
             try
             {
-                Facets(body, tolCm, out int vc, out int fc, out double[] xyz, out int[] idx, "CalculateFacets", 6);
-                if (vc == 0) { L($"    {name}: 0 đỉnh (thử GetExistingFacets)"); Facets(body, tolCm, out vc, out fc, out xyz, out idx, "GetExistingFacets", 6); }
+                // Phân giải TỪNG MẶT: dung sai riêng theo bán kính (mặt cong mịn), kèm pháp tuyến (bóng mượt)
                 obj.Append("o ").Append(name).Append('\n');
-                for (int i = 0; i < vc; i++)
-                {
-                    double x = xyz[3 * i] * 10, y = xyz[3 * i + 1] * 10, z = xyz[3 * i + 2] * 10;
-                    if (m != null) { double X = m[0] * x + m[1] * y + m[2] * z + m[3] * 10, Y = m[4] * x + m[5] * y + m[6] * z + m[7] * 10, Z = m[8] * x + m[9] * y + m[10] * z + m[11] * 10; x = X; y = Y; z = Z; }
-                    obj.Append("v ").Append(F(x)).Append(' ').Append(F(y)).Append(' ').Append(F(z)).Append('\n');
-                }
-                for (int i = 0; i < fc; i++) obj.Append("f ").Append(idx[3 * i] + vbase - 1).Append(' ').Append(idx[3 * i + 1] + vbase - 1).Append(' ').Append(idx[3 * i + 2] + vbase - 1).Append('\n');
-                vbase += vc; tri += fc; okB++;
-                // thông tin mặt (face): loại mặt + bán kính trụ/côn/cầu
-                int nf = 0, cyl = 0, pl = 0;
+                int nf = 0, cyl = 0, pl = 0, vcB = 0, fcB = 0;
                 foreach (dynamic f in body.Faces)
                 {
                     nf++; int st = 0; try { st = (int)f.SurfaceType; } catch { }
                     string kind = SurfName(st); double r = -1;
-                    if (kind == "Cylinder") { cyl++; try { r = (double)f.Geometry.Radius * 10; } catch { } }
-                    if (kind == "Plane") pl++;
-                    if (r > 0) { feat.Append(firstF ? "" : ",\n").Append($"  {{\"body\":\"{Esc(name)}\",\"face\":{nf},\"type\":\"{kind}\",\"d_mm\":{F(2 * r)}}}"); firstF = false; }
+                    try { if (kind == "Cylinder" || kind == "Sphere" || kind == "Torus") r = (double)(kind == "Torus" ? f.Geometry.MinorRadius : f.Geometry.Radius) * 10; } catch { }
+                    if (kind == "Cylinder") cyl++; if (kind == "Plane") pl++;
+                    // độ lệch dây cung ~0.3% bán kính (~9°/đoạn), kẹp trong [0.002, tol] mm
+                    double tf = kind == "Plane" ? tolMm : r > 0 ? Math.Min(tolMm, Math.Max(0.002, r * 0.003)) : Math.Min(tolMm, Math.Max(0.002, tolMm * 0.25));
+                    Facets(f, tf / 10, out int vc, out int fc, out double[] xyz, out int[] idx, "CalculateFacets", 6, out double[] nrm);
+                    for (int i = 0; i < vc; i++)
+                    {
+                        double x = xyz[3 * i] * 10, y = xyz[3 * i + 1] * 10, z = xyz[3 * i + 2] * 10;
+                        double nx = nrm.Length >= 3 * vc ? nrm[3 * i] : 0, ny = nrm.Length >= 3 * vc ? nrm[3 * i + 1] : 0, nz = nrm.Length >= 3 * vc ? nrm[3 * i + 2] : 1;
+                        if (m != null)
+                        {
+                            double X = m[0] * x + m[1] * y + m[2] * z + m[3] * 10, Y = m[4] * x + m[5] * y + m[6] * z + m[7] * 10, Z = m[8] * x + m[9] * y + m[10] * z + m[11] * 10; x = X; y = Y; z = Z;
+                            double NX = m[0] * nx + m[1] * ny + m[2] * nz, NY = m[4] * nx + m[5] * ny + m[6] * nz, NZ = m[8] * nx + m[9] * ny + m[10] * nz; nx = NX; ny = NY; nz = NZ;
+                        }
+                        obj.Append("v ").Append(F(x)).Append(' ').Append(F(y)).Append(' ').Append(F(z)).Append('\n');
+                        obj.Append("vn ").Append(F(nx)).Append(' ').Append(F(ny)).Append(' ').Append(F(nz)).Append('\n');
+                    }
+                    for (int i = 0; i < fc; i++)
+                    {
+                        int A = idx[3 * i] + vbase - 1, B = idx[3 * i + 1] + vbase - 1, C = idx[3 * i + 2] + vbase - 1;
+                        obj.Append($"f {A}//{A} {B}//{B} {C}//{C}\n");
+                    }
+                    vbase += vc; vcB += vc; fcB += fc;
+                    if (r > 0 && kind == "Cylinder") { feat.Append(firstF ? "" : ",\n").Append($"  {{\"body\":\"{Esc(name)}\",\"face\":{nf},\"type\":\"{kind}\",\"d_mm\":{F(2 * r)}}}"); firstF = false; }
                 }
-                L($"    {name}: {vc} đỉnh, {fc} tam giác, {nf} mặt ({pl} phẳng, {cyl} trụ)");
+                tri += fcB; okB++;
+                L($"    {name}: {vcB} đỉnh, {fcB} tam giác, {nf} mặt ({pl} phẳng, {cyl} trụ) — phân giải theo từng mặt");
             }
             catch (Exception e) { failB++; L($"    {name}: LỖI {e.GetBaseException().Message}"); }
         }
@@ -155,8 +167,12 @@ static class P
                     var mod = new ParameterModifier(5); for (int i = 1; i < 5; i++) mod[i] = true;
                     ((object)ed).GetType().InvokeMember("CalculateStrokes", BindingFlags.InvokeMethod, null, ed, args, new[] { mod }, null, null);
                     int vc = Convert.ToInt32(args[1]), sc = Convert.ToInt32(args[2]); var c = D(args[3]); var si = I(args[4]);
-                    for (int i = 0; i < vc; i++) eo.Append($"v {F(c[3 * i] * 10)} {F(c[3 * i + 1] * 10)} {F(c[3 * i + 2] * 10)}\n");
-                    for (int i = 0; i < sc; i++) eo.Append($"l {si[2 * i] + vb - 1} {si[2 * i + 1] + vb - 1}\n");
+                    if (ne == 0) L($"    (chẩn đoán strokes: vc={vc}, sc={sc}, coords={c.Length}, idx={si.Length})");
+                    int nv = Math.Min(vc, c.Length / 3);
+                    for (int i = 0; i < nv; i++) eo.Append($"v {F(c[3 * i] * 10)} {F(c[3 * i + 1] * 10)} {F(c[3 * i + 2] * 10)}\n");
+                    if (si.Length >= 2 * sc && sc > 0) { for (int i = 0; i < sc; i++) eo.Append($"l {si[2 * i] + vb - 1} {si[2 * i + 1] + vb - 1}\n"); }
+                    else { var sb2 = new StringBuilder("l"); for (int i = 0; i < nv; i++) sb2.Append(' ').Append(vb + i); eo.Append(sb2).Append('\n'); }
+                    vc = nv;
                     vb += vc; ne++; segs += sc;
                 }
                 File.WriteAllText(Path.Combine(outDir, "edges_" + Safe(en).Replace('/', '_') + ".obj"), eo.ToString());
@@ -172,11 +188,13 @@ static class P
     }
 
     static void Facets(dynamic body, double tol, out int vc, out int fc, out double[] xyz, out int[] idx, string method, int n)
+    { Facets(body, tol, out vc, out fc, out xyz, out idx, method, n, out double[] _n); }
+    static void Facets(dynamic body, double tol, out int vc, out int fc, out double[] xyz, out int[] idx, string method, int n, out double[] nrm)
     {
         object[] args = { tol, 0, 0, new double[] { }, new double[] { }, new int[] { } };
         var mod = new ParameterModifier(6); for (int i = 1; i < 6; i++) mod[i] = true;
         ((object)body).GetType().InvokeMember(method, BindingFlags.InvokeMethod, null, body, args, new[] { mod }, null, null);
-        vc = Convert.ToInt32(args[1]); fc = Convert.ToInt32(args[2]); xyz = D(args[3]); idx = I(args[5]);
+        vc = Convert.ToInt32(args[1]); fc = Convert.ToInt32(args[2]); xyz = D(args[3]); nrm = D(args[4]); idx = I(args[5]);
     }
     static double[] Mat(dynamic M) { var r = new double[12]; for (int i = 0; i < 3; i++) for (int j = 0; j < 4; j++) r[i * 4 + j] = (double)M.Cell[i + 1, j + 1]; return r; }
     static double Dist(dynamic a, dynamic b) { double dx = a.X - b.X, dy = a.Y - b.Y, dz = a.Z - b.Z; return Math.Sqrt(dx * dx + dy * dy + dz * dz); }
