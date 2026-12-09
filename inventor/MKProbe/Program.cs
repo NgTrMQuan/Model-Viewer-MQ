@@ -34,15 +34,26 @@ static class P
 
     static void Run(string path, double tolMm, string outDir)
     {
-        L("MKProbe 1.0 — " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+        L("MKProbe 1.1 — " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
         L("File: " + path + "  (" + new FileInfo(path).Length / 1024 + " KB)");
         var sw = Stopwatch.StartNew();
-        dynamic app = new Inventor.ApprenticeServerComponent();
-        L($"[1] Khởi động Apprentice: {sw.ElapsedMilliseconds} ms");
+        dynamic app = null, doc = null; bool viaInv = false;
+        try { app = new Inventor.ApprenticeServerComponent(); L($"[1] Khởi động Apprentice: {sw.ElapsedMilliseconds} ms"); }
+        catch (Exception e)
+        {
+            L("[1] Apprentice KHÔNG khởi động được: " + e.Message.Split('.')[0]);
+            foreach (var root in new[] { @"C:\Program Files\Autodesk", @"C:\Program Files\Common Files\Autodesk Shared" })
+                try { foreach (var f in Directory.GetFiles(root, "*Apprentice*.dll", SearchOption.AllDirectories)) L("    tìm thấy: " + f); } catch { }
+            L("    → Chuyển sang dùng Inventor chạy ẩn (Inventor.Application, Visible = false)");
+            sw.Restart();
+            var it = Type.GetTypeFromProgID("Inventor.Application") ?? throw new Exception("Không tìm thấy Inventor trên máy.");
+            app = Activator.CreateInstance(it); try { app.Visible = false; app.SilentOperation = true; } catch { }
+            viaInv = true; L($"    Khởi động Inventor ẩn: {sw.ElapsedMilliseconds} ms");
+        }
         try { L("    Phiên bản: " + app.SoftwareVersion.DisplayVersion); } catch { }
 
         sw.Restart();
-        dynamic doc = app.Open(path);
+        doc = viaInv ? app.Documents.Open(path, false) : app.Open(path);
         L($"[2] Mở tài liệu: {sw.ElapsedMilliseconds} ms — loại {(int)doc.DocumentType} ({TypeName((int)doc.DocumentType)})");
 
         // iProperties
@@ -156,8 +167,8 @@ static class P
 
         // [7] ảnh thu nhỏ
         try { dynamic th = doc.Thumbnail; L("[7] Thumbnail: " + (th == null ? "không có" : "có")); } catch (Exception e) { L("[7] Thumbnail lỗi: " + e.Message); }
-        try { doc.Close(); app.Close(); } catch { }
-        L("\nKẾT LUẬN: " + (okB > 0 ? "Apprentice PHÂN GIẢI ĐƯỢC mô hình — có thể làm MK Converter không cần mở Inventor." : "Apprentice KHÔNG phân giải được — MK Converter sẽ cần Inventor chạy ẩn."));
+        try { if (viaInv) { doc.Close(true); app.Quit(); } else { doc.Close(); app.Close(); } } catch { }
+        L("\nKẾT LUẬN: " + (okB == 0 ? "KHÔNG phân giải được mô hình." : viaInv ? "Phân giải ĐƯỢC bằng Inventor chạy ẩn (Apprentice chưa đăng ký trên máy)." : "Apprentice PHÂN GIẢI ĐƯỢC — MK Converter không cần mở Inventor."));
     }
 
     static void Facets(dynamic body, double tol, out int vc, out int fc, out double[] xyz, out int[] idx, string method, int n)
