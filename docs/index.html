@@ -143,6 +143,11 @@ input[type=range]{accent-color:#0e0f12}#explode{width:120px}#secPos{width:100px}
 .etabs{display:flex;gap:2px;border-bottom:1px solid var(--line);padding-bottom:6px}.etabs button{flex:1;border:0;background:none;font-size:18px;padding:4px;border-radius:8px;cursor:pointer}.etabs button.on{background:rgba(127,127,127,.2)}
 .ecat{overflow:auto}.etit{font-size:11.5px;color:var(--mute);margin:6px 4px}.egrid{display:grid;grid-template-columns:repeat(8,1fr);gap:2px}.egrid button{border:0;background:none;font-size:21px;padding:3px;border-radius:8px;cursor:pointer}.egrid button:hover{background:rgba(127,127,127,.2);transform:scale(1.2)}
 #livePanel{position:fixed}
+#jobBox{position:fixed;left:18px;bottom:96px;width:330px;z-index:31;padding:12px;display:flex;flex-direction:column;gap:8px}#jobBox[hidden]{display:none}
+#jobBox .jh{display:flex;align-items:center}#jobBox .jh b{flex:1;font-size:13.5px}#jobBox .jh .pclose{position:static}
+.job{display:flex;align-items:center;gap:8px;padding:8px;border-radius:12px;background:rgba(127,127,127,.08)}.job .ji{font-size:18px}.job .jt{flex:1;min-width:0}.job .jt b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.job small{color:var(--mute);font-size:11.5px}
+.job.error small{color:#e5484d}.jbar{display:block;height:3px;border-radius:3px;margin-top:5px;background:linear-gradient(90deg,transparent,#2563eb,transparent);background-size:200% 100%;animation:jb 1.3s linear infinite}@keyframes jb{from{background-position:100% 0}to{background-position:-100% 0}}
+.job .btn{min-height:30px;padding:0 12px}
 .pclose{position:absolute;top:8px;right:8px;z-index:6;width:28px;height:28px;display:grid;place-items:center;border-radius:8px;border:1px solid var(--line);background:var(--glass2);color:var(--ink);cursor:pointer}.pclose:hover{background:rgba(127,127,127,.18)}
 #infoX{position:absolute;top:94px;right:24px}#infoX[hidden],.ptab[hidden]{display:none}
 .ptab{position:absolute;z-index:6;top:86px;display:flex;align-items:center;gap:6px;padding:8px 12px;border-radius:12px;cursor:pointer;font:600 12.5px Inter,sans-serif;color:var(--ink)}#treeTab{left:16px}#infoTab{right:16px}
@@ -250,7 +255,7 @@ body.noTree aside{display:none}body.noInfo .info{display:none}
 <div class="main">
   <aside class="glass"><button class="pclose" id="treeX" title="Đóng cây lắp ráp" aria-label="Đóng cây lắp ráp"><svg viewBox="0 0 24 24" width="14" height="14"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button><h2>CÂY LẮP RÁP</h2><input id="q" type="search" placeholder="Tìm chi tiết, mã, vật liệu…" aria-label="Tìm chi tiết"><div class="tree" id="tree"></div></aside>
   <div class="vp" id="vp">
-    <div class="hint">Trái: xoay · Phải: dịch · Lăn: zoom · Click: chọn · <b id="ver">v2.4 (09/12 10:40)</b></div>
+    <div class="hint">Trái: xoay · Phải: dịch · Lăn: zoom · Click: chọn · <b id="ver">v2.5 (09/12 11:00)</b></div>
     <div id="mlabel"></div>
     <div id="pins"></div>
     <div id="notePop" class="glass" hidden><textarea id="noteTxt" rows="3" placeholder="Nhập ghi chú… (vd: kiểm tra lại dung sai lỗ Ø25)" aria-label="Nội dung ghi chú"></textarea><div class="acts"><button class="btn" id="noteCancel">Huỷ</button><button class="btn pri" id="noteSave">Lưu ghi chú</button></div></div>
@@ -301,6 +306,7 @@ body.noTree aside{display:none}body.noInfo .info{display:none}
   <div id="livePeople"></div><div id="cmtList"></div>
   <form id="cmtForm"><div id="cmtPart"></div><div id="quickEmo"><button type="button" data-qe="👍" title="Gửi nhanh 👍">👍</button><button type="button" data-qe="❤️" title="Gửi nhanh ❤️">❤️</button><button type="button" data-qe="😂" title="Gửi nhanh 😂">😂</button><button type="button" data-qe="😮" title="Gửi nhanh 😮">😮</button><button type="button" data-qe="🎉" title="Gửi nhanh 🎉">🎉</button><button type="button" data-qe="🔥" title="Gửi nhanh 🔥">🔥</button><button type="button" data-qe="✅" title="Gửi nhanh ✅">✅</button><button type="button" data-qe="🙏" title="Gửi nhanh 🙏">🙏</button></div><div class="cinput"><textarea id="cmtTxt" rows="2" placeholder="Nhắn tin… (Enter gửi, Shift+Enter xuống dòng)" aria-label="Tin nhắn"></textarea><button type="button" class="btn" id="emoBtn" title="Biểu tượng cảm xúc" aria-label="Biểu tượng cảm xúc">😊</button></div><div id="emoPop" class="glass" hidden></div>
   <div class="acts"><button class="btn" type="button" id="liveLeave">Rời phiên</button><button class="btn pri" type="submit">Gửi</button></div></form></div>
+<div id="jobBox" class="glass" hidden></div>
 <div class="toast" id="toast" role="status"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -1035,7 +1041,10 @@ async function unzipAll(zips){const out=[];
       const nm=e.name.split('/').pop(),b=await e.async('arraybuffer');out.push(new File([b],nm,{type:/\.pdf$/i.test(nm)?'application/pdf':/\.json$/i.test(nm)?'application/json':'application/octet-stream'}))}}
     catch(err){toast('Không đọc được '+z.name)}}
   return out}
-async function handleFiles(list,opts={}){if(!opts.fromLib&&!needLogin())return;if(!opts.fromLib){try{leaveLive();CUR=null}catch(e){}}let all=[...list];const orig=[...list];const zips=all.filter(f=>/\.zip$/i.test(f.name));
+async function handleFiles(list,opts={}){if(!opts.fromLib&&!needLogin())return;
+  if(!opts.fromLib){const L=[...list];const loose=L.filter(f=>/\.(ipt|iam)$/i.test(f.name));
+    if(loose.length&&!L.some(f=>VIEWRX.test(f.name)))return queueInventor(L.filter(f=>!/\.(pdf|json)$/i.test(f.name)));
+    if(L.length===1&&/\.zip$/i.test(L[0].name)&&await isPackAndGo(L[0]))return queueInventor(L)}if(!opts.fromLib){try{leaveLive();CUR=null}catch(e){}}let all=[...list];const orig=[...list];const zips=all.filter(f=>/\.zip$/i.test(f.name));
   if(zips.length){all=all.filter(f=>!/\.zip$/i.test(f.name)).concat(await unzipAll(zips));
     if(!all.some(f=>/\.(obj|glb|gltf|stl|json)$/i.test(f.name))&&all.some(f=>/\.(ipt|iam|idw)$/i.test(f.name))){
       $('#welcome').hidden=false;$('#wt').textContent='Đây là gói Pack and Go gốc';
@@ -1068,7 +1077,7 @@ function cloudReady(){return !!(CFG.url&&CFG.anonKey&&window.supabase)}
 if(cloudReady()){try{sb=window.supabase.createClient(CFG.url,CFG.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:authStore,storageKey:'mkv-auth'}});
   sb.auth.getSession().then(({data})=>{setUser(data&&data.session&&data.session.user);gate()});
   sb.auth.onAuthStateChange((_e,session)=>{setUser(session&&session.user);if(!sbUser)gate()})}catch(e){sb=null}}
-function setUser(u){sbUser=u||null;if(sbUser)setTimeout(liveAfterLogin,0);else try{leaveLive()}catch(e){}$('#authTxt').textContent=sbUser?(sbUser.email||'Tài khoản').split('@')[0]:'Đăng nhập';
+function setUser(u){sbUser=u||null;if(sbUser){setTimeout(liveAfterLogin,0);setTimeout(()=>{try{loadJobs()}catch(e){}},0)}else try{leaveLive()}catch(e){}$('#authTxt').textContent=sbUser?(sbUser.email||'Tài khoản').split('@')[0]:'Đăng nhập';
   $('#authBtn').classList.toggle('on',!!sbUser);$('#libBtn').hidden=!sbUser}
 const autoSaveOn=()=>{try{return localStorage.getItem('mkv:autosave')!=='0'}catch(e){return true}};
 $('#autoSave').checked=autoSaveOn();$('#autoSave').onchange=e=>{try{localStorage.setItem('mkv:autosave',e.target.checked?'1':'0')}catch(x){}};
@@ -1173,7 +1182,7 @@ $('#saveMeta').onclick=async()=>{if(!PARTS.length)return toast('Chưa có mô h�
 
 vp.addEventListener('dragover',e=>{e.preventDefault();vp.classList.add('drag')});
 vp.addEventListener('dragleave',()=>vp.classList.remove('drag'));
-vp.addEventListener('drop',e=>{e.preventDefault();vp.classList.remove('drag');handleFiles(e.dataTransfer.files)});
+vp.addEventListener('drop',async e=>{e.preventDefault();vp.classList.remove('drag');handleFiles(await dropFiles(e.dataTransfer))});
 
 // ---------- CHIA SẺ + LÀM VIỆC TRỰC TIẾP (Supabase Realtime) ----------
 var CUR=null,LIVE=null,CURS=new Map();
@@ -1293,6 +1302,50 @@ $('#infoX').onclick=()=>panel('info',false);$('#infoTab').onclick=()=>panel('inf
 try{if(localStorage.getItem('mkv:p:tree')==='0')panel('tree',false);if(localStorage.getItem('mkv:p:info')==='0')panel('info',false)}catch(e){}
 $('#liveLeave').onclick=()=>{leaveLive();toast('Đã rời phiên trực tiếp')};
 $('#liveLink').onclick=async()=>{if(!LIVE)return;try{await navigator.clipboard.writeText(shareURL(LIVE.sid));toast('Đã sao chép liên kết chia sẻ')}catch(e){toast(shareURL(LIVE.sid))}};
+
+// ---------- HÀNG ĐỢI CHUYỂN ĐỔI FILE INVENTOR (máy trạm MK Converter) ----------
+const INVRX=/\.(ipt|iam|ipn|idw|ipj)$/i,VIEWRX=/\.(obj|glb|gltf|stl)$/i;
+var JOBS=[],jobTimer=null,jobAuto=null;
+async function dropFiles(dt){const items=[...(dt.items||[])].map(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean);
+  if(!items.some(x=>x.isDirectory))return [...dt.files];const out=[];
+  const walk=(en,pre)=>new Promise(res=>{if(en.isFile)en.file(f=>{f._rel=pre+f.name;out.push(f);res()},()=>res());
+    else{const rd=en.createReader(),all=[];const next=()=>rd.readEntries(async es=>{if(!es.length){for(const c of all)await walk(c,pre+en.name+'/');res()}else{all.push(...es);next()}},()=>res());next()}});
+  for(const en of items)await walk(en,'');return out}
+async function isPackAndGo(z){try{const zip=await JSZip.loadAsync(z),n=Object.keys(zip.files);return n.some(x=>INVRX.test(x))&&!n.some(x=>VIEWRX.test(x))}catch(e){return false}}
+async function queueInventor(files){if(!sb||!sbUser)return needLogin();
+  let blob,name,main=null;const z=files.length===1&&/\.zip$/i.test(files[0].name)?files[0]:null;
+  const pick=L=>{const iam=L.filter(x=>/\.iam$/i.test(x)).sort((a,b)=>a.split('/').length-b.split('/').length);return iam[0]||L.find(x=>/\.ipt$/i.test(x))||null};
+  try{if(z){blob=z;name=z.name.replace(/\.zip$/i,'');const zip=await JSZip.loadAsync(z);main=pick(Object.keys(zip.files).filter(x=>!/(^|\/)(OldVersions|__MACOSX)\//i.test(x)))}
+    else{const zip=new JSZip();files.forEach(f=>{if(!/(^|\/)OldVersions\//i.test(f._rel||''))zip.file(f._rel||f.name,f)});main=pick(files.map(f=>f._rel||f.name));
+      name=(main||files[0].name).split('/').pop().replace(/\.[^.]+$/,'');toast('Đang đóng gói '+files.length+' file…');blob=await zip.generateAsync({type:'blob',compression:'DEFLATE'})}
+    if(!main)return toast('Không thấy file .iam hoặc .ipt trong gói');
+    if(blob.size>50*1024*1024)return toast('Gói lớn hơn 50 MB — vượt giới hạn, hãy bỏ thư mục OldVersions hoặc chia nhỏ');
+    toast('Đang tải '+name+' lên hàng đợi…');
+    const path=`${sbUser.id}/${Date.now()}_${ascii(name)}.zip`;
+    const up=await sb.storage.from('uploads').upload(path,blob,{contentType:'application/zip'});if(up.error)throw up.error;
+    const ins=await sb.from('jobs').insert({name,main,src_path:path,size:blob.size}).select().single();if(ins.error)throw ins.error;
+    jobAuto=ins.data.id;JOBS.unshift(ins.data);drawJobs();pollJobs();
+    $('#welcome').hidden=false;$('#wt').textContent=name;$('#wp').innerHTML='Đã gửi vào <b>hàng đợi chuyển đổi</b>. Máy trạm có Inventor sẽ xử lý và mô hình tự mở khi xong — theo dõi ở khung góc trái dưới.';
+  }catch(e){toast('Gửi hàng đợi lỗi: '+(e.message||e)+(/jobs|uploads|bucket/i.test(e.message||'')?' (đã chạy supabase/jobs.sql chưa?)':''))}}
+async function loadJobs(){if(!sb||!sbUser)return;const r=await sb.from('jobs').select('*').eq('user_id',sbUser.id).gte('created_at',new Date(Date.now()-3*864e5).toISOString()).order('created_at',{ascending:false}).limit(8);
+  if(r.error)return;JOBS=r.data||[];drawJobs();if(JOBS.some(j=>j.status==='queued'||j.status==='processing'))pollJobs()}
+function pollJobs(){if(jobTimer)return;jobTimer=setInterval(async()=>{const act=JOBS.filter(j=>j.status==='queued'||j.status==='processing');
+  if(!act.length||!sbUser){clearInterval(jobTimer);jobTimer=null;return}
+  const r=await sb.from('jobs').select('*').in('id',act.map(j=>j.id));if(r.error)return;
+  r.data.forEach(n=>{const i=JOBS.findIndex(j=>j.id===n.id),old=JOBS[i];JOBS[i]=n;
+    if(old.status!==n.status){if(n.status==='done'){toast('✅ Đã chuyển đổi xong: '+n.name);if(jobAuto===n.id){jobAuto=null;openJob(n)}}else if(n.status==='error')toast('❌ Chuyển đổi lỗi: '+n.name)}});drawJobs()},4000)}
+async function openJob(j){if(!j.model_id)return toast('Chưa có kết quả');const r=await sb.from('models').select('*').eq('id',j.model_id).single();
+  if(r.error||!r.data)return toast('Không tìm thấy mô hình trong Thư viện');LIBCACHE=null;openRow(r.data)}
+function drawJobs(){const B=$('#jobBox');if(!JOBS.length){B.hidden=true;return}B.hidden=false;
+  const st={queued:['⏳','Đang chờ máy trạm'],processing:['⚙️','Inventor đang xử lý'],done:['✅','Xong'],error:['❌','Lỗi']};
+  B.innerHTML=`<div class="jh"><b>Chuyển đổi Inventor</b><button class="pclose" id="jobHide" title="Ẩn">×</button></div>`+JOBS.map(j=>{const [ic,tx]=st[j.status]||['•',j.status];
+    return `<div class="job ${j.status}"><span class="ji">${ic}</span><div class="jt"><b title="${esc(j.main||'')}">${esc(j.name)}</b><small>${tx}${j.worker&&j.status==='processing'?' · '+esc(j.worker):''}${j.message?' — '+esc(j.message):''}</small>
+      ${j.status==='queued'||j.status==='processing'?'<i class="jbar"></i>':''}</div>${j.status==='done'?`<button class="btn pri" data-jo="${esc(j.id)}">Mở</button>`:''}${j.status!=='processing'?`<button class="linkbtn" data-jd="${esc(j.id)}" title="Xoá khỏi danh sách">×</button>`:''}</div>`}).join('');
+  $('#jobHide').onclick=()=>{B.hidden=true}}
+$('#jobBox').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.jo){const j=JOBS.find(x=>x.id===b.dataset.jo);if(j)openJob(j)}
+  if(b.dataset.jd){const j=JOBS.find(x=>x.id===b.dataset.jd);await sb.from('jobs').delete().eq('id',b.dataset.jd);if(j&&j.status!=='done')try{await sb.storage.from('uploads').remove([j.src_path])}catch(x){}
+    JOBS=JOBS.filter(x=>x.id!==b.dataset.jd);drawJobs()}});
 
 resize();
 

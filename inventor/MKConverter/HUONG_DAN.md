@@ -1,4 +1,4 @@
-# MK Converter 1.0
+# MK Converter 1.1
 
 Chuyển `.ipt` / `.iam` / thư mục Pack and Go thành gói `_MKViewer.zip` (lưới mịn theo từng mặt, có pháp tuyến, Ø mặt trụ, iProperties, bản vẽ PDF) và **tự tải lên Thư viện MK Model Viewer**.
 
@@ -20,3 +20,16 @@ Chuyển `.ipt` / `.iam` / thư mục Pack and Go thành gói `_MKViewer.zip` (l
 
 Thư mục Pack and Go: lấy các `.iam` ở cấp gốc (cụm tổng); nếu không có `.iam` thì lấy các `.ipt` ở cấp gốc.
 Phiên đăng nhập lưu ở `%APPDATA%\MKConverter\session.bin`, mã hoá theo tài khoản Windows (DPAPI). Nhật ký: `%TEMP%\MKConverter.log`.
+
+## Chế độ máy trạm (hàng đợi chuyển đổi cho web)
+Người dùng kéo file `.ipt` / `.iam`, **thư mục** hoặc **zip Pack and Go** vào MK Model Viewer → file vào hàng đợi → máy trạm xử lý → mô hình tự mở trên web.
+
+Cài 1 lần:
+1. Supabase › SQL Editor: chạy `supabase/jobs.sql`.
+2. Đăng ký tài khoản máy trạm (thay email):
+   `insert into public.workers(user_id, note) select id, 'May tram' from auth.users where email = 'email-cua-ban@gmail.com' on conflict do nothing;`
+3. Chạy **MAY_TRAM.bat** và để cửa sổ mở. Máy trạm dùng một Inventor ẩn riêng (không đụng tới Inventor bạn đang làm việc).
+
+| File | Tác dụng |
+|---|---|
+| MAY_TRAM.bat | Chạy máy trạm: nhận việc từ web, chuyển đổi, trả kết quả vào Thư viện của người gửi |

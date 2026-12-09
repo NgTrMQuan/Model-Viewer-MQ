@@ -84,18 +84,18 @@ namespace MKConverter
             using var j = JsonDocument.Parse(res.body); var r = j.RootElement;
             AccessToken = r.GetProperty("access_token").GetString();
             var u = r.GetProperty("user"); UserId = u.GetProperty("id").GetString(); Email = u.TryGetProperty("email", out var em) ? em.GetString() : "";
-            SaveRefresh(r.GetProperty("refresh_token").GetString());
+            SaveRefresh(r.GetProperty("refresh_token").GetString()); TokenAt = DateTime.UtcNow;
             return true;
         }
 
         // ---------- tải lên ----------
-        public static async Task<string> Upload(string zipPath, string name, int parts)
+        public static async Task<string> Upload(string zipPath, string name, int parts, string ownerId = null)
         {
             if (AccessToken == null) throw new Exception("Chưa đăng nhập");
             var fi = new FileInfo(zipPath);
             if (fi.Length > 50L * 1024 * 1024) throw new Exception("Gói lớn hơn 50 MB — vượt giới hạn bucket");
             string safe = Ascii(Path.GetFileName(zipPath));
-            string path = $"{UserId}/{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}_{safe}";
+            string path = $"{ownerId ?? UserId}/{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}_{safe}";
             using (var req = new HttpRequestMessage(HttpMethod.Post, $"{Url}/storage/v1/object/models/{path}"))
             {
                 Auth(req); req.Content = new StreamContent(File.OpenRead(zipPath));
@@ -105,11 +105,35 @@ namespace MKConverter
             }
             using (var req = new HttpRequestMessage(HttpMethod.Post, $"{Url}/rest/v1/models"))
             {
-                Auth(req); req.Headers.Add("Prefer", "return=minimal");
-                req.Content = new StringContent(JsonSerializer.Serialize(new { name, path, size = fi.Length, parts }), Encoding.UTF8, "application/json");
-                var r = await H.SendAsync(req); if (!r.IsSuccessStatusCode) throw new Exception("Database " + (int)r.StatusCode + ": " + await r.Content.ReadAsStringAsync());
+                Auth(req); req.Headers.Add("Prefer", "return=representation");
+                object row = ownerId == null ? new { name, path, size = fi.Length, parts } : (object)new { name, path, size = fi.Length, parts, user_id = ownerId };
+                req.Content = new StringContent(JsonSerializer.Serialize(row), Encoding.UTF8, "application/json");
+                var r = await H.SendAsync(req); string body = await r.Content.ReadAsStringAsync();
+                if (!r.IsSuccessStatusCode) throw new Exception("Database " + (int)r.StatusCode + ": " + body);
+                using var j = JsonDocument.Parse(body); return j.RootElement[0].GetProperty("id").GetString();
             }
-            return path;
+        }
+
+        // ---------- REST chung (hàng đợi) ----------
+        public static DateTime TokenAt = DateTime.MinValue;
+        public static async Task Keep() { if ((DateTime.UtcNow - TokenAt).TotalMinutes > 45) { var rt = LoadRefresh(); if (rt == null || !await Refresh(rt)) throw new Exception("Phiên đăng nhập hết hạn — chạy lại để đăng nhập"); } }
+        public static async Task<string> Rest(HttpMethod m, string path, string json = null, string prefer = null)
+        {
+            using var req = new HttpRequestMessage(m, Url + path); Auth(req);
+            if (prefer != null) req.Headers.Add("Prefer", prefer);
+            if (json != null) req.Content = new StringContent(json, Encoding.UTF8, "application/json");
+            var r = await H.SendAsync(req); string b = await r.Content.ReadAsStringAsync();
+            if (!r.IsSuccessStatusCode) throw new Exception((int)r.StatusCode + ": " + b); return b;
+        }
+        public static async Task Download(string bucket, string objPath, string file)
+        {
+            using var req = new HttpRequestMessage(HttpMethod.Get, $"{Url}/storage/v1/object/{bucket}/{objPath}"); Auth(req);
+            var r = await H.SendAsync(req); if (!r.IsSuccessStatusCode) throw new Exception("Tải file gốc " + (int)r.StatusCode + ": " + await r.Content.ReadAsStringAsync());
+            using var fs = File.Create(file); await r.Content.CopyToAsync(fs);
+        }
+        public static async Task Remove(string bucket, string objPath)
+        {
+            using var req = new HttpRequestMessage(HttpMethod.Delete, $"{Url}/storage/v1/object/{bucket}/{objPath}"); Auth(req); await H.SendAsync(req);
         }
 
         static void Auth(HttpRequestMessage r) { r.Headers.Add("apikey", AnonKey); r.Headers.Add("Authorization", "Bearer " + AccessToken); }

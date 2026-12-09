@@ -1,4 +1,4 @@
-// MK Converter 1.0 — chuyển .ipt/.iam/thư mục Pack and Go thành gói MK Model Viewer và tải lên Thư viện
+// MK Converter 1.1 — chuyển .ipt/.iam/thư mục Pack and Go thành gói MK Model Viewer và tải lên Thư viện
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -15,8 +15,8 @@ namespace MKConverter
         [DllImport("ole32.dll")] static extern int CLSIDFromProgID([MarshalAs(UnmanagedType.LPWStr)] string p, out Guid g);
         [DllImport("oleaut32.dll", PreserveSig = false)] static extern void GetActiveObject(ref Guid g, IntPtr r, [MarshalAs(UnmanagedType.IUnknown)] out object o);
 
-        static Inventor.Application inv; static bool ownInv;
-        static bool upload = true;
+        internal static Inventor.Application inv; static bool ownInv;
+        static bool upload = true, worker = false;
         static readonly StringBuilder LOG = new StringBuilder();
         static void L(string s) { Console.WriteLine(s); LOG.AppendLine(s); }
 
@@ -25,17 +25,19 @@ namespace MKConverter
         {
             Console.OutputEncoding = Encoding.UTF8; Console.InputEncoding = Encoding.UTF8;
             Exporter.Log = L;
-            L("MK Converter 1.0 — chuyển mô hình Inventor cho MK Model Viewer\n");
+            L("MK Converter 1.1 — chuyển mô hình Inventor cho MK Model Viewer\n");
             var inputs = new List<string>();
             foreach (var a in args)
             {
                 if (a == "--no-upload") upload = false;
+                else if (a == "--worker") worker = true;
                 else if (a == "--logout") { Cloud.Logout(); L("Đã đăng xuất."); }
                 else if (a.StartsWith("--tol=")) Exporter.TolPlane = double.Parse(a.Substring(6), System.Globalization.CultureInfo.InvariantCulture);
                 else inputs.Add(a.Trim('"'));
             }
             try
             {
+                if (worker) return Done(Worker.Run(StartInventor, () => inv, L));
                 if (upload)
                 {
                     if (Cloud.EnsureLogin(true).GetAwaiter().GetResult()) L($"Tài khoản: {Cloud.Email}  (tải lên Thư viện: BẬT)\n");
@@ -94,7 +96,7 @@ namespace MKConverter
         static void StartInventor()
         {
             var sw = Stopwatch.StartNew();
-            try { if (CLSIDFromProgID("Inventor.Application", out var g) == 0) { GetActiveObject(ref g, IntPtr.Zero, out object o); inv = (Inventor.Application)o; L("\nDùng Inventor đang mở sẵn."); return; } } catch { }
+            if (!worker) try { if (CLSIDFromProgID("Inventor.Application", out var g) == 0) { GetActiveObject(ref g, IntPtr.Zero, out object o); inv = (Inventor.Application)o; L("\nDùng Inventor đang mở sẵn."); return; } } catch { }
             L("\nĐang khởi động Inventor ở chế độ ẩn (lần đầu khoảng 1 phút)…");
             var t = Type.GetTypeFromProgID("Inventor.Application") ?? throw new Exception("Không tìm thấy Inventor trên máy");
             inv = (Inventor.Application)Activator.CreateInstance(t); ownInv = true;
