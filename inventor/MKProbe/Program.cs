@@ -1,0 +1,179 @@
+// MKProbe — thử phân giải mô hình Inventor bằng Apprentice Server (không mở giao diện Inventor)
+// Cách dùng: kéo thả file .ipt/.iam vào MKProbe.exe, hoặc:  MKProbe.exe "D:\Mau\Cum.iam" [dungSai_mm]
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Reflection;
+using System.Text;
+
+static class P
+{
+    static StringBuilder LOG = new StringBuilder();
+    static void L(string s) { Console.WriteLine(s); LOG.AppendLine(s); }
+    static readonly CultureInfo IC = CultureInfo.InvariantCulture;
+
+    [STAThread]
+    static int Main(string[] a)
+    {
+        Console.OutputEncoding = Encoding.UTF8;
+        string path = a.Length > 0 ? a[0] : null;
+        if (path == null) { Console.Write("Kéo thả file .ipt/.iam vào đây rồi Enter: "); path = (Console.ReadLine() ?? "").Trim().Trim('"'); }
+        double tolMm = a.Length > 1 && double.TryParse(a[1], NumberStyles.Float, IC, out var t) ? t : 0;
+        string outDir = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path)) ?? ".", "MKProbe_" + Path.GetFileNameWithoutExtension(path));
+        Directory.CreateDirectory(outDir);
+        int code = 0;
+        try { Run(path, tolMm, outDir); }
+        catch (Exception e) { L("\n[LỖI] " + e); code = 1; }
+        File.WriteAllText(Path.Combine(outDir, "probe_report.txt"), LOG.ToString(), Encoding.UTF8);
+        Console.WriteLine("\nĐã ghi kết quả vào: " + outDir + "\nGửi thư mục này (hoặc file probe_report.txt) cho Claude.\nNhấn Enter để đóng.");
+        try { Console.ReadLine(); } catch { }
+        return code;
+    }
+
+    static void Run(string path, double tolMm, string outDir)
+    {
+        L("MKProbe 1.0 — " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+        L("File: " + path + "  (" + new FileInfo(path).Length / 1024 + " KB)");
+        var sw = Stopwatch.StartNew();
+        dynamic app = new Inventor.ApprenticeServerComponent();
+        L($"[1] Khởi động Apprentice: {sw.ElapsedMilliseconds} ms");
+        try { L("    Phiên bản: " + app.SoftwareVersion.DisplayVersion); } catch { }
+
+        sw.Restart();
+        dynamic doc = app.Open(path);
+        L($"[2] Mở tài liệu: {sw.ElapsedMilliseconds} ms — loại {(int)doc.DocumentType} ({TypeName((int)doc.DocumentType)})");
+
+        // iProperties
+        L("[3] iProperties:");
+        try
+        {
+            foreach (dynamic ps in doc.PropertySets)
+                foreach (dynamic p in ps)
+                {
+                    string n = p.Name; object v = null; try { v = p.Value; } catch { }
+                    if (v == null || v.ToString() == "") continue;
+                    if (n is "Part Number" or "Description" or "Designer" or "Material" or "Mass" or "Revision Number" or "Title" or "Author" or "Checked By" or "Project" || ps.Name == "Inventor User Defined Properties")
+                        L($"    {ps.Name} / {n} = {v}");
+                }
+        }
+        catch (Exception e) { L("    (không đọc được: " + e.Message + ")"); }
+
+        var items = new List<(string name, dynamic body, double[] m)>();
+        int type = (int)doc.DocumentType;
+        if (type == (int)Inventor.DocumentTypeEnum.kPartDocumentObject) // part
+        {
+            foreach (dynamic b in doc.ComponentDefinition.SurfaceBodies) items.Add((Path.GetFileNameWithoutExtension(path) + "/" + Safe(b.Name), b, null));
+        }
+        else if (type == (int)Inventor.DocumentTypeEnum.kAssemblyDocumentObject) // assembly
+        {
+            sw.Restart(); int n = 0;
+            foreach (dynamic occ in doc.ComponentDefinition.Occurrences.AllLeafOccurrences)
+            {
+                n++;
+                try
+                {
+                    if (occ.Suppressed) continue; bool vis = true; try { vis = occ.Visible; } catch { } if (!vis) continue;
+                    dynamic def = occ.Definition; double[] m = Mat(occ.Transformation);
+                    foreach (dynamic b in def.SurfaceBodies) items.Add((Safe(occ.Name) + "/" + Safe(b.Name), b, m));
+                }
+                catch (Exception e) { L("    occurrence lỗi: " + e.Message); }
+            }
+            L($"[4] Duyệt cây lắp ráp: {n} chi tiết lá, {items.Count} khối (body) — {sw.ElapsedMilliseconds} ms");
+        }
+        else throw new Exception("Chỉ hỗ trợ .ipt và .iam");
+
+        // dung sai: mặc định 0.2% đường chéo khối bao
+        if (tolMm <= 0)
+        {
+            double diag = 0;
+            try { dynamic box = doc.ComponentDefinition.RangeBox; diag = Dist(box.MinPoint, box.MaxPoint) * 10; } catch { }
+            tolMm = diag > 0 ? Math.Max(0.005, diag * 0.002) : 0.05;
+            L($"    Đường chéo khối bao ≈ {diag:0.##} mm → dung sai phân giải {tolMm:0.###} mm");
+        }
+        double tolCm = tolMm / 10;
+
+        // [5] phân giải từng body
+        var obj = new StringBuilder("# MKProbe — đơn vị mm\n"); int vbase = 1, okB = 0, failB = 0; long tri = 0;
+        var feat = new StringBuilder("[\n"); bool firstF = true;
+        sw.Restart();
+        foreach (var (name, body, m) in items)
+        {
+            try
+            {
+                Facets(body, tolCm, out int vc, out int fc, out double[] xyz, out int[] idx, "CalculateFacets", 6);
+                if (vc == 0) { L($"    {name}: 0 đỉnh (thử GetExistingFacets)"); Facets(body, tolCm, out vc, out fc, out xyz, out idx, "GetExistingFacets", 6); }
+                obj.Append("o ").Append(name).Append('\n');
+                for (int i = 0; i < vc; i++)
+                {
+                    double x = xyz[3 * i] * 10, y = xyz[3 * i + 1] * 10, z = xyz[3 * i + 2] * 10;
+                    if (m != null) { double X = m[0] * x + m[1] * y + m[2] * z + m[3] * 10, Y = m[4] * x + m[5] * y + m[6] * z + m[7] * 10, Z = m[8] * x + m[9] * y + m[10] * z + m[11] * 10; x = X; y = Y; z = Z; }
+                    obj.Append("v ").Append(F(x)).Append(' ').Append(F(y)).Append(' ').Append(F(z)).Append('\n');
+                }
+                for (int i = 0; i < fc; i++) obj.Append("f ").Append(idx[3 * i] + vbase - 1).Append(' ').Append(idx[3 * i + 1] + vbase - 1).Append(' ').Append(idx[3 * i + 2] + vbase - 1).Append('\n');
+                vbase += vc; tri += fc; okB++;
+                // thông tin mặt (face): loại mặt + bán kính trụ/côn/cầu
+                int nf = 0, cyl = 0, pl = 0;
+                foreach (dynamic f in body.Faces)
+                {
+                    nf++; int st = 0; try { st = (int)f.SurfaceType; } catch { }
+                    string kind = SurfName(st); double r = -1;
+                    if (kind == "Cylinder") { cyl++; try { r = (double)f.Geometry.Radius * 10; } catch { } }
+                    if (kind == "Plane") pl++;
+                    if (r > 0) { feat.Append(firstF ? "" : ",\n").Append($"  {{\"body\":\"{Esc(name)}\",\"face\":{nf},\"type\":\"{kind}\",\"d_mm\":{F(2 * r)}}}"); firstF = false; }
+                }
+                L($"    {name}: {vc} đỉnh, {fc} tam giác, {nf} mặt ({pl} phẳng, {cyl} trụ)");
+            }
+            catch (Exception e) { failB++; L($"    {name}: LỖI {e.GetBaseException().Message}"); }
+        }
+        L($"[5] Phân giải: {okB} khối OK, {failB} lỗi, {tri} tam giác — {sw.ElapsedMilliseconds} ms");
+        File.WriteAllText(Path.Combine(outDir, "mesh.obj"), obj.ToString());
+        File.WriteAllText(Path.Combine(outDir, "faces.json"), feat.Append("\n]\n").ToString(), Encoding.UTF8);
+
+        // [6] cạnh CAD thật bằng CalculateStrokes (body đầu tiên)
+        if (items.Count > 0)
+        {
+            sw.Restart(); var eo = new StringBuilder("# canh CAD (mm)\n"); int vb = 1, ne = 0, segs = 0;
+            var (en, eb, em) = items[0];
+            try
+            {
+                foreach (dynamic ed in eb.Edges)
+                {
+                    object[] args = { tolCm, 0, 0, new double[] { }, new int[] { } };
+                    var mod = new ParameterModifier(5); for (int i = 1; i < 5; i++) mod[i] = true;
+                    ((object)ed).GetType().InvokeMember("CalculateStrokes", BindingFlags.InvokeMethod, null, ed, args, new[] { mod }, null, null);
+                    int vc = Convert.ToInt32(args[1]), sc = Convert.ToInt32(args[2]); var c = D(args[3]); var si = I(args[4]);
+                    for (int i = 0; i < vc; i++) eo.Append($"v {F(c[3 * i] * 10)} {F(c[3 * i + 1] * 10)} {F(c[3 * i + 2] * 10)}\n");
+                    for (int i = 0; i < sc; i++) eo.Append($"l {si[2 * i] + vb - 1} {si[2 * i + 1] + vb - 1}\n");
+                    vb += vc; ne++; segs += sc;
+                }
+                File.WriteAllText(Path.Combine(outDir, "edges_" + Safe(en).Replace('/', '_') + ".obj"), eo.ToString());
+                L($"[6] Cạnh CAD ({en}): {ne} cạnh, {segs} đoạn — {sw.ElapsedMilliseconds} ms");
+            }
+            catch (Exception e) { L("[6] CalculateStrokes LỖI: " + e.GetBaseException().Message); }
+        }
+
+        // [7] ảnh thu nhỏ
+        try { dynamic th = doc.Thumbnail; L("[7] Thumbnail: " + (th == null ? "không có" : "có")); } catch (Exception e) { L("[7] Thumbnail lỗi: " + e.Message); }
+        try { doc.Close(); app.Close(); } catch { }
+        L("\nKẾT LUẬN: " + (okB > 0 ? "Apprentice PHÂN GIẢI ĐƯỢC mô hình — có thể làm MK Converter không cần mở Inventor." : "Apprentice KHÔNG phân giải được — MK Converter sẽ cần Inventor chạy ẩn."));
+    }
+
+    static void Facets(dynamic body, double tol, out int vc, out int fc, out double[] xyz, out int[] idx, string method, int n)
+    {
+        object[] args = { tol, 0, 0, new double[] { }, new double[] { }, new int[] { } };
+        var mod = new ParameterModifier(6); for (int i = 1; i < 6; i++) mod[i] = true;
+        ((object)body).GetType().InvokeMember(method, BindingFlags.InvokeMethod, null, body, args, new[] { mod }, null, null);
+        vc = Convert.ToInt32(args[1]); fc = Convert.ToInt32(args[2]); xyz = D(args[3]); idx = I(args[5]);
+    }
+    static double[] Mat(dynamic M) { var r = new double[12]; for (int i = 0; i < 3; i++) for (int j = 0; j < 4; j++) r[i * 4 + j] = (double)M.Cell[i + 1, j + 1]; return r; }
+    static double Dist(dynamic a, dynamic b) { double dx = a.X - b.X, dy = a.Y - b.Y, dz = a.Z - b.Z; return Math.Sqrt(dx * dx + dy * dy + dz * dz); }
+    static double[] D(object o) { if (o is double[] d) return d; var a = (Array)o; var r = new double[a.Length]; int k = 0; foreach (var v in a) r[k++] = Convert.ToDouble(v); return r; }
+    static int[] I(object o) { if (o is int[] d) return d; var a = (Array)o; var r = new int[a.Length]; int k = 0; foreach (var v in a) r[k++] = Convert.ToInt32(v); return r; }
+    static string F(double v) => v.ToString("0.####", IC);
+    static string Safe(object s) => (s?.ToString() ?? "").Replace(' ', '_');
+    static string Esc(string s) => s.Replace("\\", "\\\\").Replace("\"", "\\\"");
+    static string TypeName(int t) => t == (int)Inventor.DocumentTypeEnum.kPartDocumentObject ? "Part" : t == (int)Inventor.DocumentTypeEnum.kAssemblyDocumentObject ? "Assembly" : t == (int)Inventor.DocumentTypeEnum.kDrawingDocumentObject ? "Drawing" : "?";
+    static string SurfName(int t) { var n = Enum.GetName(typeof(Inventor.SurfaceTypeEnum), t) ?? ("Other" + t); n = n.StartsWith("k") ? n.Substring(1) : n; return n.Replace("Surface", ""); }
+}
