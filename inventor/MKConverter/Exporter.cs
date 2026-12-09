@@ -21,7 +21,7 @@ namespace MKConverter
         public static Action<string> Log = Console.WriteLine;
 
         // Dung sai (mm): mặt phẳng dùng TolPlane; mặt cong dùng 0.3% bán kính, kẹp trong [TolMin, TolPlane]
-        public static double TolPlane = 0.1, TolMin = 0.002, CurveRatio = 0.003;
+        public static double TolPlane = 0.05, TolMin = 0.001, CurveRatio = 0.0006, TolCurveMax = 0.02;
 
         public static ExportResult Export(Inventor.Application app, Document doc, string outDir)
         {
@@ -117,7 +117,7 @@ namespace MKConverter
                     catch { }
                     if (cyl != null && st == SurfaceTypeEnum.kCylinderSurface && rad > 0) { double d = Math.Round(2 * rad, 2); cyl[d] = cyl.TryGetValue(d, out int c) ? c + 1 : 1; }
                     double tol = st == SurfaceTypeEnum.kPlaneSurface ? TolPlane
-                        : rad > 0 ? Math.Min(TolPlane, Math.Max(TolMin, rad * CurveRatio)) : Math.Min(TolPlane, Math.Max(TolMin, TolPlane * 0.25));
+                        : rad > 0 ? Math.Min(TolCurveMax, Math.Max(TolMin, rad * CurveRatio)) : Math.Min(TolCurveMax, Math.Max(TolMin, TolCurveMax * 0.5));
                     Facets(f, tol / 10, out int vc, out int fc, out double[] xyz, out double[] nrm, out int[] idx);
                     bool hasN = nrm.Length >= 3 * vc;
                     for (int i = 0; i < vc; i++)

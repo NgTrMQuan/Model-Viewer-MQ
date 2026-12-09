@@ -1,4 +1,4 @@
-// MK Converter 1.1 — chuyển .ipt/.iam/thư mục Pack and Go thành gói MK Model Viewer và tải lên Thư viện
+// MK Converter 1.2 — chuyển .ipt/.iam/thư mục Pack and Go thành gói MK Model Viewer và tải lên Thư viện
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -25,13 +25,19 @@ namespace MKConverter
         {
             Console.OutputEncoding = Encoding.UTF8; Console.InputEncoding = Encoding.UTF8;
             Exporter.Log = L;
-            L("MK Converter 1.1 — chuyển mô hình Inventor cho MK Model Viewer\n");
+            L("MK Converter 1.2 — chuyển mô hình Inventor cho MK Model Viewer\n");
             var inputs = new List<string>();
             foreach (var a in args)
             {
                 if (a == "--no-upload") upload = false;
                 else if (a == "--worker") worker = true;
                 else if (a == "--logout") { Cloud.Logout(); L("Đã đăng xuất."); }
+                else if (a.StartsWith("--quality="))
+                {
+                    var q = a.Substring(10);
+                    if (q == "std") { Exporter.CurveRatio = 0.003; Exporter.TolCurveMax = 0.1; Exporter.TolPlane = 0.1; Exporter.TolMin = 0.002; }
+                    else if (q == "ultra") { Exporter.CurveRatio = 0.00025; Exporter.TolCurveMax = 0.008; Exporter.TolPlane = 0.02; Exporter.TolMin = 0.0005; }
+                }
                 else if (a.StartsWith("--tol=")) Exporter.TolPlane = double.Parse(a.Substring(6), System.Globalization.CultureInfo.InvariantCulture);
                 else inputs.Add(a.Trim('"'));
             }
