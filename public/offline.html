@@ -129,6 +129,20 @@ input[type=range]{accent-color:#0e0f12}#explode{width:120px}#secPos{width:100px}
 #liveChip .stk{display:flex}#liveChip .stk .av{width:24px;height:24px;font-size:11px;margin-left:-7px;border:2px solid var(--bg)}#liveChip .stk .av:first-child{margin-left:0}
 #liveChip .n{font-size:12.5px;color:var(--mute);font-weight:500}
 [data-theme=dark] .pclose{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.14);color:#eef1f6}[data-theme=dark] .pclose:hover{background:rgba(255,255,255,.18)}
+#cmtList{gap:2px!important}.cday{text-align:center;font-size:11px;color:var(--mute);margin:8px 0 4px}
+.msg{display:flex;gap:8px;align-items:flex-end;margin-top:8px}.msg.cont{margin-top:2px}.msg .av,.avsp{width:26px;height:26px;flex:none}.msg .mb{display:flex;flex-direction:column;align-items:flex-start;max-width:82%}
+.msg.me{flex-direction:row-reverse}.msg.me>.av,.msg.me>.avsp{display:none}.msg.me .mb{align-items:flex-end}.mh{display:flex;gap:6px;align-items:baseline;font-size:12px;margin:0 4px 2px}.mh small{color:var(--mute);font-size:11px}
+.bub{position:relative;padding:7px 11px;border-radius:16px;background:rgba(127,127,127,.14);white-space:pre-wrap;word-break:break-word;line-height:1.4}
+.msg.me .bub{background:#2563eb;color:#fff}.msg.me .bub .ptag{color:#fff;border-color:rgba(255,255,255,.4);background:rgba(255,255,255,.15)}
+.msg:not(.me).cont .bub{border-top-left-radius:6px}.msg.me.cont .bub{border-top-right-radius:6px}
+.bub.big{background:none!important;font-size:30px;padding:0 2px;line-height:1.2}.bub .ptag{margin:0 6px 0 0}
+.mdel{position:absolute;top:-8px;right:-8px;width:20px;height:20px;border-radius:50%;border:1px solid var(--line);background:var(--glass2);color:var(--ink);font-size:13px;line-height:1;cursor:pointer;display:none}.msg.me .mdel{right:auto;left:-8px}.bub:hover .mdel{display:block}
+.cinput{display:flex;gap:6px;align-items:flex-end}.cinput textarea{flex:1}#emoBtn{width:40px;padding:0;font-size:19px;justify-content:center}
+#quickEmo{display:flex;gap:4px;margin:0 0 6px}#quickEmo button{border:0;background:rgba(127,127,127,.1);border-radius:8px;font-size:17px;padding:3px 7px;cursor:pointer}#quickEmo button:hover{background:rgba(127,127,127,.25);transform:scale(1.15)}
+#emoPop{position:absolute;right:14px;bottom:118px;width:300px;max-height:300px;display:flex;flex-direction:column;padding:8px;z-index:5}#emoPop[hidden]{display:none}#emoPop{background:#fff!important}[data-theme=dark] #emoPop{background:#1a1e26!important}
+.etabs{display:flex;gap:2px;border-bottom:1px solid var(--line);padding-bottom:6px}.etabs button{flex:1;border:0;background:none;font-size:18px;padding:4px;border-radius:8px;cursor:pointer}.etabs button.on{background:rgba(127,127,127,.2)}
+.ecat{overflow:auto}.etit{font-size:11.5px;color:var(--mute);margin:6px 4px}.egrid{display:grid;grid-template-columns:repeat(8,1fr);gap:2px}.egrid button{border:0;background:none;font-size:21px;padding:3px;border-radius:8px;cursor:pointer}.egrid button:hover{background:rgba(127,127,127,.2);transform:scale(1.2)}
+#livePanel{position:fixed}
 .pclose{position:absolute;top:8px;right:8px;z-index:6;width:28px;height:28px;display:grid;place-items:center;border-radius:8px;border:1px solid var(--line);background:var(--glass2);color:var(--ink);cursor:pointer}.pclose:hover{background:rgba(127,127,127,.18)}
 #infoX{position:absolute;top:94px;right:24px}#infoX[hidden],.ptab[hidden]{display:none}
 .ptab{position:absolute;z-index:6;top:86px;display:flex;align-items:center;gap:6px;padding:8px 12px;border-radius:12px;cursor:pointer;font:600 12.5px Inter,sans-serif;color:var(--ink)}#treeTab{left:16px}#infoTab{right:16px}
@@ -236,7 +250,7 @@ body.noTree aside{display:none}body.noInfo .info{display:none}
 <div class="main">
   <aside class="glass"><button class="pclose" id="treeX" title="Đóng cây lắp ráp" aria-label="Đóng cây lắp ráp"><svg viewBox="0 0 24 24" width="14" height="14"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button><h2>CÂY LẮP RÁP</h2><input id="q" type="search" placeholder="Tìm chi tiết, mã, vật liệu…" aria-label="Tìm chi tiết"><div class="tree" id="tree"></div></aside>
   <div class="vp" id="vp">
-    <div class="hint">Trái: xoay · Phải: dịch · Lăn: zoom · Click: chọn · <b id="ver">v2.2 (08/12 08:35)</b></div>
+    <div class="hint">Trái: xoay · Phải: dịch · Lăn: zoom · Click: chọn · <b id="ver">v2.3 (09/12 08:40)</b></div>
     <div id="mlabel"></div>
     <div id="pins"></div>
     <div id="notePop" class="glass" hidden><textarea id="noteTxt" rows="3" placeholder="Nhập ghi chú… (vd: kiểm tra lại dung sai lỗ Ø25)" aria-label="Nội dung ghi chú"></textarea><div class="acts"><button class="btn" id="noteCancel">Huỷ</button><button class="btn pri" id="noteSave">Lưu ghi chú</button></div></div>
@@ -285,7 +299,7 @@ body.noTree aside{display:none}body.noInfo .info{display:none}
   <div class="mhead"><h3>Chia sẻ mô hình</h3><button class="btn" id="shareClose">Đóng</button></div><div id="shareBody"></div></div></div>
 <div id="livePanel" class="glass" hidden><div class="lh"><h3>Thảo luận trực tiếp</h3><button class="btn" id="liveLink" title="Sao chép liên kết">Link</button><button class="btn" id="liveMin" title="Thu gọn">–</button></div>
   <div id="livePeople"></div><div id="cmtList"></div>
-  <form id="cmtForm"><div id="cmtPart"></div><textarea id="cmtTxt" rows="2" placeholder="Viết bình luận… (Enter để gửi, Shift+Enter xuống dòng)" aria-label="Bình luận"></textarea>
+  <form id="cmtForm"><div id="cmtPart"></div><div id="quickEmo"><button type="button" data-qe="👍" title="Gửi nhanh 👍">👍</button><button type="button" data-qe="❤️" title="Gửi nhanh ❤️">❤️</button><button type="button" data-qe="😂" title="Gửi nhanh 😂">😂</button><button type="button" data-qe="😮" title="Gửi nhanh 😮">😮</button><button type="button" data-qe="🎉" title="Gửi nhanh 🎉">🎉</button><button type="button" data-qe="🔥" title="Gửi nhanh 🔥">🔥</button><button type="button" data-qe="✅" title="Gửi nhanh ✅">✅</button><button type="button" data-qe="🙏" title="Gửi nhanh 🙏">🙏</button></div><div class="cinput"><textarea id="cmtTxt" rows="2" placeholder="Nhắn tin… (Enter gửi, Shift+Enter xuống dòng)" aria-label="Tin nhắn"></textarea><button type="button" class="btn" id="emoBtn" title="Biểu tượng cảm xúc" aria-label="Biểu tượng cảm xúc">😊</button></div><div id="emoPop" class="glass" hidden></div>
   <div class="acts"><button class="btn" type="button" id="liveLeave">Rời phiên</button><button class="btn pri" type="submit">Gửi</button></div></form></div>
 <div class="toast" id="toast" role="status"></div>
 
@@ -1222,13 +1236,28 @@ function liveTick(){if(!CURS||!CURS.size)return;const w=vp.clientWidth,h=vp.clie
 // bình luận
 async function loadCmts(){const sid=LIVE.sid;const r=await sb.from('comments').select('*').eq('share_id',sid).order('created_at');
   if(!LIVE||LIVE.sid!==sid)return;if(r.error){$('#cmtList').innerHTML='<p class="note">Lỗi bình luận: '+esc(r.error.message)+'</p>';return}LIVE.comments=r.data||[];drawCmts(true)}
-function drawCmts(scroll){const L=$('#cmtList');
-  L.innerHTML=LIVE.comments.length?LIVE.comments.map(c=>`<div class="cmt"><span class="av" style="background:${colOf(c.user_id)}">${esc((c.author||'?')[0].toUpperCase())}</span><div>
-    <b>${esc(c.author||'')}</b> <small>${new Date(c.created_at).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})} ${new Date(c.created_at).toLocaleDateString('vi-VN')}</small>
-    ${c.part?`<button class="ptag" data-part="${esc(c.part)}">⌖ ${esc(c.part)}</button>`:''}<p>${esc(c.body)}</p>
-    ${c.user_id===sbUser.id||LIVE.owner?`<button class="linkbtn" data-del="${esc(c.id)}">Xoá</button>`:''}</div></div>`).join('')
-    :'<p class="note">Chưa có bình luận. Chọn một chi tiết rồi viết để gắn bình luận vào chi tiết đó.</p>';
-  if(scroll)L.scrollTop=L.scrollHeight}
+function drawCmts(scroll){const L=$('#cmtList'),C=LIVE.comments;
+  if(!C.length){L.innerHTML='<p class="note">Chưa có tin nhắn. Chọn một chi tiết rồi viết để gắn tin nhắn vào chi tiết đó.</p>';return}
+  const day=d=>new Date(d).toLocaleDateString('vi-VN'),tm=d=>new Date(d).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'});
+  let h='',prev=null;
+  C.forEach(c=>{const mine=c.user_id===sbUser.id;
+    if(!prev||day(prev.created_at)!==day(c.created_at))h+=`<div class="cday">${day(c.created_at)}</div>`;
+    const cont=prev&&prev.user_id===c.user_id&&day(prev.created_at)===day(c.created_at)&&(new Date(c.created_at)-new Date(prev.created_at))<5*60e3;
+    const big=/^(\p{Extended_Pictographic}|\p{Emoji_Component}|‍|️|\s){1,12}$/u.test(c.body)&&!/^[\d#*\s]+$/.test(c.body);
+    h+=`<div class="msg${mine?' me':''}${cont?' cont':''}">${cont?'<span class="avsp"></span>':`<span class="av" style="background:${colOf(c.user_id)}">${esc((c.author||'?')[0].toUpperCase())}</span>`}
+      <div class="mb">${cont?'':`<div class="mh"><b>${mine?'Bạn':esc(c.author||'')}</b><small>${tm(c.created_at)}</small></div>`}
+      <div class="bub${big?' big':''}" title="${tm(c.created_at)}">${c.part?`<button class="ptag" data-part="${esc(c.part)}">⌖ ${esc(c.part)}</button>`:''}${esc(c.body)}${mine||LIVE.owner?`<button class="mdel" data-del="${esc(c.id)}" title="Xoá tin nhắn" aria-label="Xoá tin nhắn">×</button>`:''}</div></div></div>`;
+    prev=c});
+  L.innerHTML=h;if(scroll)L.scrollTop=L.scrollHeight}
+const EMO={'Hay dùng':'👍 👌 🙏 👏 🙌 💯 ✅ ❌ ⚠️ ❗ ❓ 💡 🔥 ⭐ 🎉 🚀','Cảm xúc':'😀 😃 😄 😁 😆 😂 🤣 😊 😍 🥰 😘 😎 🤩 🥳 😇 🙂 😉 😋 😜 🤪 🤔 🤨 😐 😏 😴 😪 😮 😲 😳 🥺 😢 😭 😤 😡 🤯 😱 🤗 🤭 🫡 🫠','Cử chỉ':'👋 ✌️ 🤞 🤟 🤘 🤙 👈 👉 👆 👇 ☝️ ✋ 🖐️ 👊 ✊ 🤛 🤜 💪 🫶 ❤️ 🧡 💛 💚 💙 💜 🖤 🤍 💔','Cơ khí':'⚙️ 🔩 🔧 🔨 🛠️ ⛏️ 🪛 🪚 🧰 📏 📐 🧲 🔌 🔋 💻 🖥️ 🖨️ 🏭 🏗️ 🚗 🏍️ ✈️ 🚁 🤖 🦾','Công việc':'📌 📍 📎 📝 ✏️ 📋 📁 📂 📊 📈 📉 🗂️ 📅 ⏰ ⏳ 🔍 🔒 🔓 📣 💬 💭 🏁 🎯 🏆','Vui vẻ':'🍻 ☕ 🍜 🍕 🍔 🍩 🎂 🎁 🎈 🎊 🎵 🎮 ⚽ 🏀 🐶 🐱 🐼 🦊 🐸 🐵 🦄 🌈 ☀️ 🌙 ⚡ ❄️ 🍀 🌸'};
+function emoPanel(){const P=$('#emoPop'),cats=Object.keys(EMO);
+  P.innerHTML=`<div class="etabs">${cats.map((k,i)=>`<button type="button" data-ec="${i}" class="${i?'':'on'}" title="${k}">${EMO[k].split(' ')[0]}</button>`).join('')}</div><div class="ecat" id="ecat"></div>`;
+  const show=i=>{$('#ecat').innerHTML=`<div class="etit">${cats[i]}</div><div class="egrid">${EMO[cats[i]].split(' ').map(e=>`<button type="button" data-e="${e}">${e}</button>`).join('')}</div>`;P.querySelectorAll('[data-ec]').forEach(b=>b.classList.toggle('on',+b.dataset.ec===i))};show(0);
+  P.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.ec)return show(+b.dataset.ec);
+    if(b.dataset.e){const t=$('#cmtTxt'),s=t.selectionStart??t.value.length;t.value=t.value.slice(0,s)+b.dataset.e+t.value.slice(t.selectionEnd??s);t.focus();t.selectionStart=t.selectionEnd=s+b.dataset.e.length}}}
+$('#emoBtn').onclick=e=>{e.stopPropagation();const P=$('#emoPop');if(P.hidden&&!P.innerHTML)emoPanel();P.hidden=!P.hidden};
+document.addEventListener('click',e=>{const P=$('#emoPop');if(P&&!P.hidden&&!e.target.closest('#emoPop,#emoBtn'))P.hidden=true});
+document.querySelectorAll('#quickEmo [data-qe]').forEach(b=>b.onclick=()=>{if(!LIVE)return;$('#cmtTxt').value=b.dataset.qe;$('#cmtForm').requestSubmit()});
 $('#cmtList').addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
   if(t.dataset.part){const p=PARTS.find(x=>x.name===t.dataset.part);if(p){select(p);zoomTo(p)}return}
   if(t.dataset.del){const id=t.dataset.del,r=await sb.from('comments').delete().eq('id',id);if(r.error)return toast('Xoá lỗi: '+r.error.message);
