@@ -250,7 +250,7 @@ body.noTree aside{display:none}body.noInfo .info{display:none}
 <div class="main">
   <aside class="glass"><button class="pclose" id="treeX" title="Đóng cây lắp ráp" aria-label="Đóng cây lắp ráp"><svg viewBox="0 0 24 24" width="14" height="14"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button><h2>CÂY LẮP RÁP</h2><input id="q" type="search" placeholder="Tìm chi tiết, mã, vật liệu…" aria-label="Tìm chi tiết"><div class="tree" id="tree"></div></aside>
   <div class="vp" id="vp">
-    <div class="hint">Trái: xoay · Phải: dịch · Lăn: zoom · Click: chọn · <b id="ver">v2.3 (09/12 08:40)</b></div>
+    <div class="hint">Trái: xoay · Phải: dịch · Lăn: zoom · Click: chọn · <b id="ver">v2.4 (09/12 10:40)</b></div>
     <div id="mlabel"></div>
     <div id="pins"></div>
     <div id="notePop" class="glass" hidden><textarea id="noteTxt" rows="3" placeholder="Nhập ghi chú… (vd: kiểm tra lại dung sai lỗ Ø25)" aria-label="Nội dung ghi chú"></textarea><div class="acts"><button class="btn" id="noteCancel">Huỷ</button><button class="btn pri" id="noteSave">Lưu ghi chú</button></div></div>
@@ -443,6 +443,15 @@ function svgSheet(p){
   <text x="5" y="13" font-weight="600">${esc(p.name)}</text><text x="5" y="31">${esc(p.code)} · Rev ${esc(p.rev)}</text><text x="5" y="50">${esc(p.material)}</text></g></svg>`}
 
 // ---------- THẺ THÔNG TIN ----------
+
+// Mặt trụ (Ø thật từ Inventor qua MK Converter) + gợi ý cỡ ốc theo ISO 273 / lỗ khoan ren
+const CLR=[[2,2.2,2.4,2.6],[2.5,2.7,2.9,3.1],[3,3.2,3.4,3.6],[4,4.3,4.5,4.8],[5,5.3,5.5,5.8],[6,6.4,6.6,7],[8,8.4,9,10],[10,10.5,11,12],[12,13,13.5,14.5],[16,17,17.5,18.5]];
+const TAP=[[2,1.6],[2.5,2.05],[3,2.5],[4,3.3],[5,4.2],[6,5],[8,6.8],[10,8.5],[12,10.2],[16,14]];
+function boltFor(d){const t=TAP.find(x=>Math.abs(x[1]-d)<=.06);if(t)return 'Lỗ khoan ren M'+t[0];
+  const c=CLR.find(x=>d>=x[1]-.05&&d<=x[3]+.1);if(c)return 'Lỗ bắt ốc M'+c[0]+(d<=c[1]+.05?' (lắp tinh)':d<=c[2]+.05?' (lắp trung bình)':' (lắp thô)');
+  const b=CLR.find(x=>Math.abs(x[0]-d)<=.05);return b?'Trụ/ren ngoài Ø'+b[0]+' (≈ M'+b[0]+')':''}
+function cylHTML(p){if(!p.cyl||!p.cyl.length)return'';
+  return `<h2>Mặt trụ &amp; lỗ (Ø từ Inventor)</h2><table><tr><th>Ø (mm)</th><th class="n">Số mặt</th><th>Gợi ý</th></tr>${p.cyl.map(([d,n])=>`<tr><td>Ø${String(d).replace('.',',')}</td><td class="n">${n}</td><td>${esc(boltFor(+d))}</td></tr>`).join('')}</table>`}
 function info(p){
   if(!p&&!PARTS.length){$('#info').innerHTML='<div class="empty">Tải mô hình lên để xem cây lắp ráp và thông tin từng chi tiết.</div>';return}
   if(!p){$('#info').innerHTML=`<h2>Thông tin cụm</h2><h3>${esc(ASM.name)}</h3><div class="code">${esc(ASM.code)}</div>
@@ -457,7 +466,7 @@ function info(p){
   $('#info').innerHTML=`<h2>Chi tiết đã chọn</h2><h3>${esc(p.name)}</h3><div class="code">${esc(p.partNumber||p.code)}${p.rev?' · Rev '+esc(p.rev):''}</div>
   <div class="chips"><button class="chip${isolated?' on':''}" id="cIso">Cô lập</button><button class="chip" id="cZoom">Phóng tới</button><button class="chip" id="cMat">Cùng vật liệu</button><button class="chip" id="cSpeak">Nghe thuyết minh</button></div>
   <dl><dt>Vật liệu</dt><dd>${esc(p.material)}</dd><dt>Khối lượng</dt><dd>${esc(p.mass)}</dd><dt>Người thiết kế</dt><dd>${esc(p.designer)}</dd><dt>Người kiểm tra</dt><dd>${esc(p.checker)}</dd><dt>Số lượng</dt><dd>${esc(p.qty)}</dd><dt>Nhám bề mặt</dt><dd>${esc(p.surf)}</dd></dl>
-  <h2>Dung sai &amp; lắp ghép (Tolerances &amp; fits)</h2>
+  ${cylHTML(p)}  <h2>Dung sai &amp; lắp ghép (Tolerances &amp; fits)</h2>
   <table><tr><th>Bề mặt / yếu tố</th><th>Dung sai</th><th>TC</th></tr>${(p.tol||[]).map(r=>`<tr><td>${esc(r[0])}</td><td class="n">${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</table>
   ${notesHTML(p)}
   <h2>Bản vẽ chi tiết (tự sinh)</h2><div class="sheet vec" id="vecBox" title="Bấm để phóng to">${vecSheet(p)}</div>
@@ -1149,7 +1158,7 @@ $('#libBody').addEventListener('click',async e=>{const b=e.target.closest('butto
   $('#libModal').hidden=true;handleFiles([file],{fromLib:true})});
 
 // ---------- THÔNG TIN: nạp / lưu / nhớ trong trình duyệt ----------
-const KEYS=['code','partNumber','name','material','mass','designer','checker','rev','tol','surf','note'];
+const KEYS=['code','partNumber','name','material','mass','designer','checker','rev','tol','surf','note','cyl'];
 const metaJSON=()=>JSON.stringify({assembly:ASM,parts:PARTS.map(p=>Object.fromEntries(KEYS.map(k=>[k,p[k]])))},null,2);
 let pending=null;
 function applyMeta(d){if(!PARTS.length||PARTS===SAMPLE&&!meshes.length){pending=d;return}
